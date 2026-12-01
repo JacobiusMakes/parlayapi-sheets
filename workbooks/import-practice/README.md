@@ -1,17 +1,19 @@
-# Read a partial odds board in Google Sheets
+# Where did the price go?
 
-A bookmaker can return two selections and supply a price for just one. This exercise uses one invented baseball game to show where the missing value belongs in a spreadsheet. It uses a bound custom function with no key, fetch, trigger or Google service calls.
+A bookmaker can name two selections and supply a price for just one. Download the [spreadsheet exercise](./odds-import-practice.xlsx?raw=true) and compare three fictional baseball responses. The workbook uses ordinary cell formulas. You can try it without an API key, a script installation or a network refresh.
 
-1. Open a blank Google Sheet. Choose **Extensions → Apps Script**. Copy the contents of [Practice.gs](Practice.gs) into the empty script file and save. In a project that already has code, add a file named **Practice** instead.
-2. In an empty area of the sheet enter `=PARLAY_IMPORT_PRACTICE("partial")`. Leave seven columns and three rows free for the result.
-3. Change the argument to `"no_book"` and then `"no_events"`. Compare the first two columns.
+1. Download the file. In Google Sheets, choose **File → Import → Upload**, then create a new spreadsheet from the file.
+2. On **Practice**, use the dropdown in **B4**. The counts show events, named outcomes and numeric prices. The rows below show the returned selections and their source clocks.
+3. Open **Fixtures** to inspect the individual event and outcome records behind each result.
 
-| Practice input | Events | Outcomes | What to look for |
-| --- | ---: | ---: | --- |
-| `partial` | 1 | 2 | Synthetic Home has a decimal price of 2.10. Synthetic Away has a blank price and a `missing` label. The book supplies a clock. Both market clocks are blank. |
-| `no_book` | 1 | 0 | The event is present. Its bookmaker list is empty. |
-| `no_events` | 0 | 0 | The input contains no events. |
+| Case | Events | Named outcomes | Numeric prices | What happened |
+| --- | ---: | ---: | ---: | --- |
+| `partial` | 1 | 2 | 1 | Synthetic Home has a decimal price of 2.10. Synthetic Away has a blank price. Both rows have a book clock and lack a market clock. |
+| `no_book` | 1 | 0 | 0 | The game is present and its bookmaker list is empty. |
+| `no_events` | 0 | 0 | 0 | The input contains no events. |
 
-The future dates belong to the fixture. Counting outcomes includes a named selection even when its price is missing. The book timestamp alone cannot establish the age of a market price.
+The January 2030 timestamps are invented UTC values. A bookmaker's timestamp alone cannot establish when the selected market last changed.
 
-To compare this with a current sample, [open the public odds preview](https://parlay-api.com/try?utm_source=github&utm_medium=spreadsheet_example&utm_campaign=sports_data_preview&utm_content=sheets_import_practice). The preview shows a limited selection for the chosen sport. [Google’s custom-function guide](https://developers.google.com/apps-script/guides/sheets/functions) explains how a returned array fills adjacent cells.
+[Inspect a current public odds sample](https://parlay-api.com/try?utm_source=github&utm_medium=spreadsheet_example&utm_campaign=sports_data_preview&utm_content=sheets_import_practice). Select a sport and compare the returned events, bookmakers and named outcomes with the workbook. The public preview covers a limited sample.
+
+Tested by importing the downloadable file into Google Sheets and recalculating all three choices. The workbook contains no macros or external data connections.

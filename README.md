@@ -19,6 +19,8 @@ Powered by [ParlayAPI](https://parlay-api.com), a real-time sports odds API cove
 
 For a first exercise you can open offline, try the [quote freshness workbook](workbooks/quote-freshness/). Its six fictional quotes show how a newly received price can already be old. You can edit the clocks and see which quotes qualify before installing Apps Script.
 
+To see why a board can contain a team and still have no price for it, [run the three import cases in Google Sheets](workbooks/import-practice/). Download the workbook and change one dropdown. Its built-in formulas run on invented data without a key or script installation.
+
 ## Install (about 2 minutes)
 
 1. Open any Google Sheet (or make a new one at [sheets.new](https://sheets.new)).

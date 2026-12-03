@@ -21,6 +21,10 @@ For a first exercise you can open offline, try the [quote freshness workbook](wo
 
 To see why a board can contain a team and still have no price for it, [run the three import cases in Google Sheets](workbooks/import-practice/). Download the workbook and change one dropdown. Its built-in formulas run on invented data without a key or script installation.
 
+## Compare data sources
+
+If you are choosing a data source before connecting this kit, [open the sports-data shortlist in Google Sheets](https://docs.google.com/spreadsheets/d/18mHNyHYu3TMdk00l9Zouou5RVmHyERVYNZKZjRmvAQg/edit?usp=sharing). The December 3, 2026 edition opens with two historical football datasets. Make a copy, choose the two resources you want to compare and keep trial notes beside each listing. The shortlist runs with ordinary spreadsheet formulas and needs no Apps Script or API key. An [Excel download](https://docs.google.com/spreadsheets/d/18mHNyHYu3TMdk00l9Zouou5RVmHyERVYNZKZjRmvAQg/export?format=xlsx) is also available.
+
 ## Install (about 2 minutes)
 
 1. Open any Google Sheet (or make a new one at [sheets.new](https://sheets.new)).

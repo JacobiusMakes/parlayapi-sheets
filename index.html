@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>NBA moneyline prices for Google Sheets and Excel · ParlayAPI</title>
+ <meta name="description" content="Fetch one public NBA odds sample, inspect its team prices and download a CSV for your spreadsheet.">
+ <link rel="canonical" href="https://jacobiusmakes.github.io/parlayapi-sheets/">
+ <link rel="stylesheet" href="preview.css">
+ <script defer src="reader-kit.js"></script><script defer src="preview.js"></script>
+</head>
+<body><main>
+ <header><a href="https://github.com/JacobiusMakes/parlayapi-sheets">ParlayAPI for Sheets</a><span>Basketball / NBA</span></header>
+ <h1>Get NBA prices into your spreadsheet.</h1>
+ <p class="intro">Fetch one public sample of up to five NBA games. Each row pairs a team’s moneyline price with its bookmaker and the timestamp that market supplied.</p>
+ <p><a href="https://parlay-api.com/v1/try/basketball_nba/odds">View the source JSON</a></p>
+ <div class="controls" id="controls" hidden><button id="load" type="button">Fetch NBA preview</button><button id="download" type="button" disabled>Download CSV</button></div>
+ <p role="status" id="status" aria-live="polite">The table shows two fictional rows. Fetch a preview to use current response data.</p>
+ <div class="sheet" tabindex="0" role="region" aria-label="Preview rows, scroll horizontally for all columns"><table><caption id="caption">Example · fictional teams and prices</caption>
+ <thead><tr><th>Event ID</th><th>Away</th><th>Home</th><th>Book key</th><th>Outcome</th><th>American price</th><th>Reported market time</th></tr></thead>
+ <tbody id="rows"><tr><td>demo-01</td><td>Comets</td><td>Owls</td><td>north</td><td>Comets</td><td>105</td><td>2030-01-14T18:00:01Z</td></tr><tr><td>demo-01</td><td>Comets</td><td>Owls</td><td>north</td><td>Owls</td><td>-118</td><td>2030-01-14T18:00:01Z</td></tr></tbody>
+ </table></div>
+ <h2>Open the CSV</h2>
+ <p>In Google Sheets choose <strong>File → Import → Upload</strong>. In Excel use <strong>Data → From Text/CSV</strong>. Import event IDs as text to preserve their digits. A blank market time means the response provided no market timestamp for that price.</p>
+ <h2>Run the preview in a cell</h2>
+ <p>Open <strong>Extensions → Apps Script</strong> in your sheet. Paste the <a href="https://github.com/JacobiusMakes/parlayapi-sheets/blob/main/Code.gs">Sheets kit</a> into the editor, save it, and enter this formula in an empty cell with seven free columns.</p>
+ <pre><code>=PARLAY_NBA_PREVIEW()</code></pre>
+ <p>The formula uses the public sample even when a key is saved. The <a href="https://github.com/JacobiusMakes/parlayapi-sheets#install-about-2-minutes">installation guide</a> covers the other formulas and manual refresh.</p>
+ <footer><p>Need to choose your own sport or market? <a id="signup" href="https://parlay-api.com/signup?utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=sheets_nba_preview">Create a ParlayAPI account</a> and check <a href="https://parlay-api.com/pricing">coverage and request costs for your plan</a>.</p></footer>
+</main></body></html>

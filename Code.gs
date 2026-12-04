@@ -7,6 +7,7 @@
  * =PARLAY_ functions in your sheet.
  *
  * Functions:
+ *   =PARLAY_NBA_PREVIEW()                  one public NBA moneyline sample, no key
  *   =PARLAY_ODDS(sport, market)            full odds board, books across columns
  *   =PARLAY_BEST_LINE(team, [sport])       best available price for a team
  *   =PARLAY_DEVIG(oddsA, oddsB)            remove the vig, get fair odds
@@ -15,14 +16,14 @@
  *   =PARLAY_FREEBET(amount, odds, hedgeOdds) free bet conversion
  *   =PARLAY_STATUS()                       shows demo vs live mode
  *
- * Without an API key the odds functions use the ParlayAPI sandbox
+ * Without an API key PARLAY_ODDS and PARLAY_BEST_LINE use the ParlayAPI sandbox
  * (synthetic demo data, clearly labeled). The calculator functions
  * (DEVIG, KELLY, HEDGE, FREEBET) hit keyless endpoints and never
  * use a key or spend credits.
  *
  * With a free API key (parlay-api.com, 1,000 credits a month, no
- * card required) the odds functions switch to real odds from 30+
- * sportsbooks. Store the key via the ParlayAPI menu in your sheet;
+ * card required) PARLAY_ODDS and PARLAY_BEST_LINE request account data.
+ * Coverage depends on the event, market and plan. Store the key via the ParlayAPI menu;
  * it lives in Script Properties and never appears in a cell.
  *
  * Project: https://github.com/JacobiusMakes/parlayapi-sheets
@@ -38,7 +39,7 @@ var PARLAY_CACHE_MAX_BYTES_ = 90000; // CacheService values cap at 100 KB; skip 
 var PARLAY_KEY_PROP_ = 'PARLAY_API_KEY';
 var PARLAY_GEN_PROP_ = 'PARLAY_CACHE_GEN';
 var PARLAY_SETTINGS_SHEET_ = 'ParlaySettings';
-var PARLAY_VERSION_ = '1.0.0';
+var PARLAY_VERSION_ = '1.1.0';
 
 // Friendly names -> live API sport keys.
 var PARLAY_SPORT_ALIASES_ = {
@@ -397,15 +398,19 @@ function parlayFetchJson_(path, withKey) {
 
   if (code < 200 || code >= 300) {
     var msg = 'HTTP ' + code;
+    var errorCode;
     try {
-      var j = JSON.parse(body);
-      var e2 = j.detail || j;
-      msg = (e2.error ? e2.error + ': ' : '') + (e2.message || msg);
+      var payload = JSON.parse(body);
+      var detail = payload.detail || payload;
+      errorCode = detail.error;
+      if (errorCode) msg += ' ' + errorCode;
+      if (detail.message) msg += (errorCode ? ': ' : ' ') + detail.message;
     } catch (ignore) { /* keep generic message */ }
-    if (code === 401) {
+    if (code === 401 && withKey) {
       msg += ' (open the ParlayAPI menu and use "Set API key", or clear the bad key to fall back to demo data)';
     }
-    if (code === 402 || code === 429) {
+    if (code === 429) msg += ' (wait for the rate limit to reset before refreshing)';
+    if (code === 402 || (code === 403 && errorCode === 'OUT_OF_USAGE_CREDITS')) {
       msg += ' (check your allowance at ' + PARLAY_BASE_ + '/v1/usage and the plans at ' + PARLAY_BASE_ + '/pricing)';
     }
     throw new Error('ParlayAPI: ' + msg);
@@ -441,6 +446,61 @@ function parlayFetchOdds_(sportInput, marketKey) {
 /* ================================================================
  * Custom functions (what you type in a cell)
  * ================================================================ */
+
+function parlayTextPresent_(value) {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
+/**
+ * List returned NBA moneyline observations from one public preview.
+ * Each row identifies the fixture, teams, bookmaker, outcome, American price
+ * and the market's reported timestamp, when present.
+ *
+ * @param {*} refresh Optional. Reference ParlaySettings!$B$1 to recalculate manually.
+ * @return {Array<Array>} Rows with a header, or a single message for an empty sample.
+ * @customfunction
+ */
+function PARLAY_NBA_PREVIEW(refresh) {
+  return parlayPreviewRows_(parlayFetchJson_('/v1/try/basketball_nba/odds', false));
+}
+
+function parlayPreviewRows_(board) {
+  if (!board || board.sport_key !== 'basketball_nba' || !Array.isArray(board.events) ||
+      board.events_returned !== board.events.length || board.events.length > 5) {
+    throw new Error('ParlayAPI: unexpected NBA preview response. Check the public preview before using these rows.');
+  }
+  if (!board.events.length) return [['Public NBA preview: 0 events returned.']];
+
+  var rows = [['Event ID [PUBLIC NBA PREVIEW]', 'Away', 'Home', 'Book key', 'Outcome',
+               'American price', 'Reported market time']];
+  board.events.forEach(function (event) {
+    if (!event || typeof event !== 'object' || Array.isArray(event) ||
+        (event.sport_key !== undefined && event.sport_key !== 'basketball_nba')) {
+      throw new Error('ParlayAPI: unexpected NBA preview event. Check the response before using these rows.');
+    }
+    if (!parlayTextPresent_(event.id) || !parlayTextPresent_(event.home_team) ||
+        !parlayTextPresent_(event.away_team) || event.home_team === event.away_team ||
+        !Array.isArray(event.bookmakers)) return;
+
+    event.bookmakers.forEach(function (book) {
+      if (!book || !parlayTextPresent_(book.key) || !Array.isArray(book.markets)) return;
+      book.markets.forEach(function (market) {
+        if (!market || market.key !== 'h2h' || !Array.isArray(market.outcomes)) return;
+        var clock = parlayTextPresent_(market.last_update) ? market.last_update : '';
+        market.outcomes.forEach(function (outcome) {
+          if (!outcome || (outcome.name !== event.home_team && outcome.name !== event.away_team) ||
+              typeof outcome.price !== 'number' || !isFinite(outcome.price) ||
+              Math.abs(outcome.price) < 100) return;
+          rows.push([event.id, event.away_team, event.home_team, book.key, outcome.name, outcome.price, clock]);
+        });
+      });
+    });
+  });
+  if (rows.length > 1) return rows;
+  var count = board.events.length;
+  return [['Public NBA preview: ' + count + (count === 1 ? ' event' : ' events') +
+           ' returned with no identified team moneyline prices.']];
+}
 
 /**
  * Full odds board for a sport: one row per side of each game, books
@@ -484,13 +544,7 @@ function PARLAY_BEST_LINE(team, sport, market, refresh) {
   }
 
   for (var i = 0; i < sportsToScan.length; i++) {
-    var res;
-    try {
-      res = parlayFetchOdds_(sportsToScan[i], marketKey);
-    } catch (e) {
-      if (sportsToScan.length === 1) throw e;
-      continue; // scanning: skip sports that error and keep looking
-    }
+    var res = parlayFetchOdds_(sportsToScan[i], marketKey);
     var rows = parlayBestRows_(res.events, team, marketKey);
     if (rows.length > 0) return header.concat(rows);
   }
@@ -665,10 +719,10 @@ function PARLAY_FREEBET(freeBetAmount, betOdds, hedgeOdds) {
  */
 function PARLAY_STATUS() {
   if (parlayGetKey_()) {
-    return 'LIVE mode: API key set. Odds functions pull real odds from parlay-api.com. ' +
+    return 'LIVE mode: API key set. PARLAY_ODDS and PARLAY_BEST_LINE request account data. PARLAY_NBA_PREVIEW uses the public NBA sample. ' +
       'Calculator functions stay keyless and free. Kit v' + PARLAY_VERSION_ + '.';
   }
-  return 'DEMO mode: no API key set. Odds functions return synthetic sandbox data (clearly labeled). ' +
+  return 'DEMO mode: no API key set. PARLAY_ODDS and PARLAY_BEST_LINE use fictional sandbox data. PARLAY_NBA_PREVIEW uses the public NBA sample. ' +
     'Get a free key at parlay-api.com (1,000 credits a month, no card) and add it via the ParlayAPI menu. ' +
     'Kit v' + PARLAY_VERSION_ + '.';
 }
@@ -753,6 +807,7 @@ function parlayMenuRefreshNow() {
 function parlayMenuHelp() {
   SpreadsheetApp.getUi().alert('ParlayAPI for Sheets v' + PARLAY_VERSION_,
     'Try these in any cell:\n\n' +
+    '=PARLAY_NBA_PREVIEW()\n' +
     '=PARLAY_ODDS("nba", "moneyline")\n' +
     '=PARLAY_BEST_LINE("Lakers", "nba")\n' +
     '=PARLAY_DEVIG(-108, -112)\n' +

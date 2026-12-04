@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Which book changed Atlanta’s price? · ParlayAPI</title>
+  <meta name="description" content="Compare four pregame moneyline observations for Philadelphia at Atlanta. Pick which book changed its price and check your answer.">
+  <link rel="canonical" href="https://jacobiusmakes.github.io/parlayapi-sheets/hawks-moneyline/">
+  <link rel="stylesheet" href="../preview.css">
+  <style>
+    main { max-width: 830px; }
+    .matchup { margin: 2rem 0 0; color: #475d50; font-weight: 650; }
+    h1 { margin-top: .15em; }
+    .board { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap: 1rem; margin: 1.5rem 0; }
+    .board table { table-layout: fixed; border: 1px solid #b7c6ba; }
+    .board caption { background: #173e34; color: white; }
+    .board th, .board td { padding: .6rem .45rem; white-space: normal; }
+    .board th { font-size: .82rem; vertical-align: bottom; }
+    .board td { font-variant-numeric: tabular-nums; }
+    .board td:nth-child(2) { font-size: 1.15rem; font-weight: 700; }
+    details { margin: .45rem 0; border: 1px solid #afbdb1; border-radius: .25rem; background: white; }
+    summary { padding: .7rem 1rem; cursor: pointer; color: #104536; font-weight: 700; }
+    details p { margin: 0; padding: .15rem 1rem 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><a href="../">ParlayAPI for Sheets</a><span>NBA moneyline</span></header>
+    <p class="matchup">Philadelphia 76ers at Atlanta Hawks</p>
+    <h1>Which book changed Atlanta’s price?</h1>
+    <p class="intro">We checked the odds on Atlanta to win twice before tipoff. Both books reported a newer market time on the second check. Look at the price each one offered.</p>
+    <p>The preview listed tipoff for December 5, 2026 at 00:00 UTC. All times below are from December 4, in UTC. Response time comes from the HTTP Date header.</p>
+    <div class="board">
+      <table>
+        <caption>bet365</caption>
+        <thead><tr><th scope="col">Response time</th><th scope="col">Atlanta to win</th><th scope="col">Market time</th></tr></thead>
+        <tbody>
+          <tr><td>20:04:35</td><td>−106</td><td>20:03:52</td></tr>
+          <tr><td>20:08:40</td><td>−106</td><td>20:07:29</td></tr>
+        </tbody>
+      </table>
+      <table>
+        <caption>BetRivers</caption>
+        <thead><tr><th scope="col">Response time</th><th scope="col">Atlanta to win</th><th scope="col">Market time</th></tr></thead>
+        <tbody>
+          <tr><td>20:04:35</td><td>−122</td><td>20:04:07</td></tr>
+          <tr><td>20:08:40</td><td>−110</td><td>20:08:07</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h2>Check your pick</h2>
+    <p>Which of these two books showed a different price on the second check? Open your answer.</p>
+    <details><summary>bet365</summary><p>Look at the middle column. Both observations show −106 at bet365, even though the market time advanced 3 minutes and 37 seconds.</p></details>
+    <details><summary>BetRivers</summary><p>Correct. BetRivers went from −122 to −110. At those prices, the stake for a $100 profit on a winning bet went from $122 to $110. The two observations leave the timing of the change between them unknown.</p></details>
+    <details><summary>Both books</summary><p>Both market clocks advanced. Only BetRivers showed a different Atlanta price in the two responses. The matching bet365 prices leave any movement between checks unknown.</p></details>
+    <footer>
+      <p><a href="https://github.com/JacobiusMakes/parlayapi-sheets/releases/download/hawks-moneyline-v1/hawks-moneyline.xlsx">Download the Excel workbook</a> to change a price and see the comparison recalculate. The workbook also includes each book’s timestamp and the event ID.</p>
+      <p><a href="https://parlay-api.com/try?utm_source=github_pages&amp;utm_medium=workbook&amp;utm_campaign=hawks_moneyline_replay">Try the comparison on a current NBA board</a>. Match the event, book, market and team before comparing two prices.</p>
+    </footer>
+  </main>
+</body>
+</html>

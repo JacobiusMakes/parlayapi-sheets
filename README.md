@@ -16,6 +16,8 @@ The preview works without an API key. Separate functions let you build a board f
 
 ## Try the offline workbook
 
+[Compare two observations of Atlanta’s moneyline](workbooks/hawks-moneyline/). The December 4 worksheet shows two sportsbooks over four minutes. Both reported a newer market time. Only one had a different observed price.
+
 For a first exercise you can open offline, try the [quote freshness workbook](workbooks/quote-freshness/). Its six fictional quotes show how a newly received price can already be old. You can edit the clocks and see which quotes qualify before installing Apps Script.
 
 To see why a board can contain a team and still have no price for it, [run the three import cases in Google Sheets](workbooks/import-practice/). Download the workbook and change one dropdown. Its built-in formulas run on invented data without a key or script installation.

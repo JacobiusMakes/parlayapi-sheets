@@ -1,0 +1,7 @@
+title: ParlayAPI for Google Sheets
+exclude:
+  - test
+  - workbooks
+  - README.md
+  - TROUBLESHOOTING.md
+  - LICENSE

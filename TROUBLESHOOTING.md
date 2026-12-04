@@ -28,7 +28,7 @@ Almost always too many custom function calls at once. Two hundred separate `PARL
 
 ### The header says `[DEMO DATA]`
 
-No API key is set, so odds functions serve the synthetic sandbox. Numbers are fake by design. `=PARLAY_STATUS()` says the same thing. Get a free key at parlay-api.com (no card) and add it via ParlayAPI > Set API key. The `[DEMO DATA]` tag disappears once live data flows.
+Without an API key, `PARLAY_ODDS` and `PARLAY_BEST_LINE` serve the synthetic sandbox. Use `=PARLAY_NBA_PREVIEW()` for a public NBA sample with up to five events. Numbers are fake by design. `=PARLAY_STATUS()` says the same thing. Get a free key at parlay-api.com (no card) and add it via ParlayAPI > Set API key. The `[DEMO DATA]` tag disappears once live data flows.
 
 ### `demo (sandbox) data covers moneyline only` or `demo mode covers nba, nfl, mlb, nhl, epl and tennis only`
 
@@ -48,7 +48,7 @@ Off-season, or a quiet day. Try another sport key, or check what's live at https
 
 ### PARLAY_BEST_LINE can't find my team
 
-- Pass the sport explicitly: `=PARLAY_BEST_LINE("Lakers", "nba")`. Without it only NFL, NBA, MLB and NHL are scanned.
+- Pass the sport explicitly: `=PARLAY_BEST_LINE("Lakers", "nba")`. An account search checks NFL, NBA, MLB and NHL. The fictional sandbox also checks EPL and tennis.
 - Matching is a case-insensitive substring of the listed outcome name. Books list "Los Angeles Lakers", so "lakers" works but "LA L" may not. When in doubt run `=PARLAY_ODDS(...)` and read the Side column for the exact names.
 
 ## Key and quota errors
@@ -57,9 +57,11 @@ Off-season, or a quiet day. Try another sport key, or check what's live at https
 
 The stored key is absent, mistyped, or revoked. ParlayAPI > Set API key to re-paste it (watch for stray spaces), or ParlayAPI > Clear API key to intentionally fall back to demo mode. Verify with ParlayAPI > Test connection.
 
-### `HTTP 402` / `HTTP 429` / "allowance" messages
+### HTTP 429 or a credit refusal
 
-You've used this month's credits or hit a rate limit. Check consumption at https://parlay-api.com/v1/usage (with your key) and the plan options at https://parlay-api.com/pricing. Cheap wins first: build boards as one `PARLAY_ODDS` spill, refresh manually instead of reflexively, and pass the sport to `PARLAY_BEST_LINE` so it doesn't scan four sports.
+For HTTP 429, wait before refreshing. For an allowance refusal such as HTTP 403 with `OUT_OF_USAGE_CREDITS`, check the account’s usage and the reset information supplied by the API. A multi-sport `PARLAY_BEST_LINE` search stops at its first failed request. Specify a sport to limit it to one board.
+
+[Account usage](https://parlay-api.com/v1/usage) requires your key. [Plan details](https://parlay-api.com/pricing) are public.
 
 ### `Service invoked too many times for one day: urlfetch`
 

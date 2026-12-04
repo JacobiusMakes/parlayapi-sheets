@@ -1,15 +1,14 @@
 # ParlayAPI for Google Sheets
 
-Live sports odds, line shopping, devig math and Kelly staking in plain Google Sheets formulas. No Python, no terminal, no code. You copy one file into your sheet and type things like:
+[Fetch an NBA preview and download the CSV](https://jacobiusmakes.github.io/parlayapi-sheets/) to inspect the prices before installing anything. Each row identifies a game, a bookmaker and a team outcome. The sample contains up to five events per request.
+
+To put the same sample directly in a Google Sheet, [install the kit](#install-about-2-minutes) and enter this in an empty cell:
 
 ```
-=PARLAY_ODDS("nba", "moneyline")
-=PARLAY_BEST_LINE("Lakers", "nba")
-=PARLAY_DEVIG(-108, -112)
-=PARLAY_KELLY(1000, -110, 0.55)
+=PARLAY_NBA_PREVIEW()
 ```
 
-Powered by [ParlayAPI](https://parlay-api.com), a real-time sports odds API covering 30+ sportsbooks. Works out of the box with no account at all (demo data plus the free calculators). With a free API key (1,000 credits a month, no card required) the odds functions switch to real live odds.
+The preview works without an API key. Separate functions let you build a board for a sport, look up a team or run the odds calculators. Without a key, `PARLAY_ODDS` and `PARLAY_BEST_LINE` use fictional sandbox data. With a saved key, they request the account’s available data for the chosen sport and market.
 
 **Disclosure:** this kit is built and maintained by the founder of ParlayAPI. It is free and MIT licensed; the API it talks to has a free tier and paid tiers (see [pricing](https://parlay-api.com/pricing)). Nothing here is betting advice.
 
@@ -40,10 +39,11 @@ The first time you use the **ParlayAPI menu** (see below), Google will ask you t
 
 ## Try it (no account needed)
 
-These work immediately, with no key:
+After installing the kit, try one formula in an empty cell:
 
 | Type this | You get |
 |---|---|
+| `=PARLAY_NBA_PREVIEW()` | Up to five NBA events from the public preview, one row per returned team moneyline price |
 | `=PARLAY_STATUS()` | Confirms install, shows demo vs live mode |
 | `=PARLAY_ODDS("nba")` | A full odds board (demo data until you add a key) |
 | `=PARLAY_DEVIG(-108, -112)` | Fair no-vig probabilities and fair odds for a two-sided market |
@@ -57,13 +57,19 @@ Without a key, the odds functions (`PARLAY_ODDS`, `PARLAY_BEST_LINE`) return **s
 
 ## Go live (free key, no card)
 
-1. Get a free API key at [parlay-api.com](https://parlay-api.com). The free tier is 1,000 credits a month and does not ask for a card.
+1. [Create your ParlayAPI account](https://parlay-api.com/signup?utm_source=github&utm_medium=sheets_setup&utm_campaign=sheets_nba_preview&utm_content=install_guide) to choose your own sport and market. Check [pricing](https://parlay-api.com/pricing) for current allowances and plan coverage.
 2. In your sheet, open the **ParlayAPI** menu (appears in the menu bar after install; reload the sheet if you don't see it) and click **Set API key...**.
 3. Paste the key and hit OK. Run **ParlayAPI > Test connection** to confirm.
 
 Your key is stored in the script's Script Properties. It is never written into a cell, so it won't show up in the grid, in exports, or in printouts. One honest caveat: anyone you give **edit** access to the spreadsheet can open Extensions > Apps Script and see Script Properties. Share view-only copies, or share a separate sheet that IMPORTRANGEs your board, if the key must stay private.
 
 ## Function reference
+
+### `=PARLAY_NBA_PREVIEW([refresh])`
+
+Fetches the [public NBA preview](https://parlay-api.com/v1/try/basketball_nba/odds). Leave seven columns clear for the event ID, away team, home team, book key, outcome, American price and reported market time. A blank time means the market supplied none. The formula identifies a successful zero-event response separately from a response containing games with no usable team prices. A failed request appears as an error.
+
+To refresh manually, use `=PARLAY_NBA_PREVIEW(ParlaySettings!$B$1)` after running **ParlayAPI > Refresh now** once. The kit can reuse a cached sample. Each cache miss requests one board, including when a key is saved.
 
 ### `=PARLAY_ODDS(sport, [market], [refresh])`
 
@@ -79,7 +85,7 @@ Prices are American odds. A bigger number is always the better price for you (+1
 
 Returns a small table with the best available price for a team: Side, Best Price, Book, Matchup, Start time. `team` is a case-insensitive partial match ("lakers" works).
 
-Passing `sport` is strongly recommended. If you omit it, the kit scans NFL, NBA, MLB and NHL in order until it finds the team, and in live mode each scanned sport costs a credit when the data isn't already cached.
+Passing `sport` is strongly recommended. With an account key, an unspecified sport scans NFL, NBA, MLB and NHL in order until a match. Each fresh account request can spend credits. The fictional sandbox also checks EPL and tennis. A failed request stops the scan and shows the error.
 
 ### `=PARLAY_DEVIG(oddsA, oddsB)`
 
@@ -103,7 +109,7 @@ Free bet conversion: hedge stake, guaranteed cash, and the share of face value y
 
 ### `=PARLAY_STATUS()`
 
-One line telling you whether you're on demo or live data. Useful as a header cell in shared sheets.
+Shows the account mode for `PARLAY_ODDS` and `PARLAY_BEST_LINE`. The NBA preview always uses the public sample. Useful as a header cell in shared sheets.
 
 ## The line-shopping board template
 

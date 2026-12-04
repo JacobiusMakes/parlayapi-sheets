@@ -466,6 +466,84 @@ test('PARLAY_STATUS reports demo vs live', () => {
 /* 6. Caching and error mapping                                       */
 /* ------------------------------------------------------------------ */
 
+console.log('first real NBA preview and multi-sport stop conditions');
+
+const previewPath = '/v1/try/basketball_nba/odds';
+function previewEnvelope(events) {
+  return JSON.stringify({ sport_key: 'basketball_nba', events_returned: events.length, events });
+}
+function previewEvent(outcomes, marketExtras = {}) {
+  return { id: 'fictional-9', sport_key: 'basketball_nba', home_team: 'Owls', away_team: 'Comets',
+    bookmakers: [{ key: 'north', markets: [{ key: 'h2h', outcomes, ...marketExtras }] }] };
+}
+
+test('NBA preview requests one public board even with a stored key and reuses its cache', () => {
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  const e = previewEvent([{ name: 'Owls', price: 105 }, { name: 'Comets', price: -118 }],
+    { last_update: '2026-10-01T14:00:01Z' });
+  route(previewPath, 200, previewEnvelope([e]));
+  const table = context.PARLAY_NBA_PREVIEW();
+  assertSameJson(table.slice(1), [
+    ['fictional-9', 'Comets', 'Owls', 'north', 'Owls', 105, '2026-10-01T14:00:01Z'],
+    ['fictional-9', 'Comets', 'Owls', 'north', 'Comets', -118, '2026-10-01T14:00:01Z'],
+  ]);
+  assertSameJson(context.PARLAY_NBA_PREVIEW(), table);
+  assert.strictEqual(fetchLog.length, 1);
+  assert.strictEqual(fetchLog[0].url, 'https://parlay-api.com'+previewPath);
+  assert.strictEqual(fetchLog[0].headers['X-API-Key'], undefined);
+});
+
+test('NBA preview emits only identified, numeric team quotes and keeps missing market time blank', () => {
+  const e = previewEvent([{ name: 'Owls', price: -120 }, { name: 'Comets', price: null },
+    { name: 'Comets', price: 0 }, { name: '', price: 100 }, { name: 'Tigers', price: 100 },
+    { name: 'Comets', price: '+110' }, null]);
+  e.bookmakers[0].last_update = '2026-10-01T14:00:00Z';
+  e.bookmakers[0].markets.push({ key: 'spreads', outcomes: [{ name: 'Owls', price: 190 }] });
+  e.bookmakers.push({ title: 'Unknown', markets: [e.bookmakers[0].markets[0]] });
+  const unbound = { ...e, id: '' };
+  route(previewPath, 200, previewEnvelope([e, unbound]));
+  assertSameJson(context.PARLAY_NBA_PREVIEW().slice(1), [
+    ['fictional-9', 'Comets', 'Owls', 'north', 'Owls', -120, ''],
+  ]);
+});
+
+test('a successful empty preview is distinct from events with no identified prices', () => {
+  route(previewPath, 200, previewEnvelope([]));
+  assert.match(context.PARLAY_NBA_PREVIEW()[0][0], /0 events returned/);
+  resetWorld();
+  route(previewPath, 200, previewEnvelope([previewEvent([])]));
+  assert.match(context.PARLAY_NBA_PREVIEW()[0][0], /1 event returned.*no identified/i);
+});
+
+test('wrong sport, inconsistent count and missing preview envelope do not produce results', () => {
+  const wrongEvent = { ...previewEvent([]), sport_key: 'icehockey_nhl' };
+  for (const payload of [[], {sport_key:'soccer_epl', events:[], events_returned:0},
+       {sport_key:'basketball_nba',events_returned:1,events:[]},
+       JSON.parse(previewEnvelope([wrongEvent]))]) {
+    resetWorld();
+    route(previewPath, 200, JSON.stringify(payload));
+    assertThrowsMessage(() => context.PARLAY_NBA_PREVIEW(), 'unexpected NBA preview');
+    assert.strictEqual(fetchLog.length, 1);
+  }
+});
+
+test('a public preview rate limit stops after one request', () => {
+  route(previewPath, 429, JSON.stringify({detail:{message:'Too many requests'}}));
+  assertThrowsMessage(() => context.PARLAY_NBA_PREVIEW(), 'Too many requests');
+  assert.strictEqual(fetchLog.length, 1);
+});
+
+test('multi-sport search preserves a refusal or network error and does not scan another sport', () => {
+  for (const status of [401, 403, 429, 503, null]) {
+    resetWorld();
+    scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+    if (status !== null) route('/v1/sports/americanfootball_nfl/odds', status, '{}');
+    route('/v1/sports/basketball_nba/odds', 200, fixture('sandbox_odds_nba.json'));
+    assertThrowsMessage(() => context.PARLAY_BEST_LINE('Lakers'), status ? 'HTTP '+status : 'network error');
+    assert.strictEqual(fetchLog.length, 1);
+  }
+});
+
 console.log('caching and errors');
 
 test('second identical call is served from cache: exactly one HTTP fetch', () => {
@@ -514,12 +592,24 @@ test('401 responses surface the API message and mention the menu', () => {
   assertThrowsMessage(() => context.PARLAY_ODDS('nba'), 'ParlayAPI menu');
 });
 
-test('429 responses point at usage and pricing pages', () => {
+test('429 responses preserve the rate-limit status and ask readers to wait', () => {
   scriptProps.setProperty('PARLAY_API_KEY', 'k');
   route('/v1/sports/basketball_nba/odds', 429,
-    '{"error":"RATE_LIMITED","message":"Credit allowance exhausted"}');
-  assertThrowsMessage(() => context.PARLAY_ODDS('nba'), 'Credit allowance exhausted');
-  assertThrowsMessage(() => context.PARLAY_ODDS('nba'), '/pricing');
+    '{"error":"RATE_LIMITED","message":"Too many requests"}');
+  assertThrowsMessage(() => context.PARLAY_ODDS('nba'), 'HTTP 429 RATE_LIMITED: Too many requests');
+  assertThrowsMessage(() => context.PARLAY_ODDS('nba'), 'wait for the rate limit');
+});
+
+test('only an identified credit refusal gets the allowance hint on HTTP 403', () => {
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  const path = '/v1/sports/basketball_nba/odds';
+  route(path, 403, JSON.stringify({detail: {error:'OUT_OF_USAGE_CREDITS'}}));
+  assertThrowsMessage(() => context.PARLAY_ODDS('nba'), 'check your allowance');
+  resetWorld();
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  route(path, 403, JSON.stringify({detail: {error:'PLAN_LIMIT', message:'Unavailable on this plan'}}));
+  assert.throws(() => context.PARLAY_ODDS('nba'), e =>
+    e.message.includes('HTTP 403 PLAN_LIMIT') && !e.message.includes('allowance'));
 });
 
 test('non-JSON error bodies fall back to the HTTP status', () => {

@@ -1,5 +1,7 @@
 # Which book changed the Hawks price?
 
+[Try the exercise in your browser](https://jacobiusmakes.github.io/parlayapi-sheets/hawks-moneyline/). Read the four prices, pick a bookmaker and reveal the explanation.
+
 [Download the Excel workbook](https://raw.githubusercontent.com/JacobiusMakes/parlayapi-sheets/main/workbooks/hawks-moneyline/hawks-moneyline.xlsx) to compare two observations of Atlanta to beat Philadelphia. Four rows and their formulas are included. You can open the workbook offline.
 
 The public NBA preview listed the game for December 5, 2026 at 00:00 UTC. Both responses came before that scheduled start. The HTTP Date headers were December 4 at 20:04:35 and 20:08:40 UTC. The rows below match on event ID, bookmaker, market key and team.

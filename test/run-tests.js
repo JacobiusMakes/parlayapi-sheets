@@ -657,6 +657,60 @@ test('non-JSON error bodies fall back to the HTTP status', () => {
 
 /* ------------------------------------------------------------------ */
 
+console.log('public archive coverage');
+
+const tablePath = '/v1/historical/coverage?sport_key=table_tennis';
+const nbaArchivePath = '/v1/historical/coverage?sport_key=basketball_nba&source=draftkings_an';
+function archiveReply(sport, source, total, first, last) {
+  return {
+    filters_applied: { sport_key: sport, source },
+    coverage_scope: { counts_and_dates: 'sport_source_intersection' },
+    summary: { total_rows: total, earliest_date: first, latest_date: last },
+  };
+}
+test('zero table-tennis rows have blank dates and never send a stored credential', () => {
+  route(tablePath, 200, JSON.stringify(archiveReply('table_tennis', null, 0, '', '')));
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  const rows = context.PARLAY_ARCHIVE_COVERAGE('table_tennis');
+  assertSameJson(rows[1], ['table_tennis','All sources',0,'','']);
+  assertSameJson(context.PARLAY_ARCHIVE_COVERAGE('table_tennis'), rows);
+  assert.strictEqual(fetchLog.length, 1);
+  assert.strictEqual(fetchLog[0].url, 'https://parlay-api.com'+tablePath);
+  assertSameJson(fetchLog[0].headers, {});
+});
+test('source-scoped summary keeps the two reported game dates', () => {
+  route(nbaArchivePath, 200, JSON.stringify(archiveReply('basketball_nba','draftkings_an',4142,'2023-10-24','2026-05-12')));
+  assertSameJson(context.PARLAY_ARCHIVE_COVERAGE('NBA','draftkings_an')[1],
+    ['basketball_nba','draftkings_an',4142,'2023-10-24','2026-05-12']);
+  assert.strictEqual(fetchLog[0].url, 'https://parlay-api.com'+nbaArchivePath);
+});
+test('reject unconfirmed sport, source, scope or counts instead of reporting a zero', () => {
+  const scope = context.parlayArchiveScope_('table_tennis');
+  const base = () => archiveReply('table_tennis',null,0,'','');
+  for (const change of [
+    a=>a.filters_applied.sport_key='tennis', a=>delete a.filters_applied.source,
+    a=>a.filters_applied.source='other', a=>delete a.coverage_scope.counts_and_dates,
+    a=>a.summary.total_rows=null, a=>a.summary.total_rows='0', a=>a.summary.total_rows=-1,
+  ]) {
+    const data=base(); change(data);
+    assertThrowsMessage(()=>context.parlayArchiveRows_(data,scope),'did not confirm');
+  }
+});
+test('reject impossible dates, reversed spans and dates on an empty scope', () => {
+  const scope=context.parlayArchiveScope_('table_tennis');
+  for (const args of [[1,'2026-02-30',''],[1,'2026-05-02','2026-04-01'],[0,'2026-01-01','']]) {
+    assertThrowsMessage(()=>context.parlayArchiveRows_(archiveReply('table_tennis',null,...args),scope),'game date');
+  }
+});
+test('a rate limit cannot become zero and invalid filters make no request', () => {
+  assertThrowsMessage(()=>context.PARLAY_ARCHIVE_COVERAGE(''),'sport key');
+  assertThrowsMessage(()=>context.PARLAY_ARCHIVE_COVERAGE('table_tennis','north&x=1'),'catalogue keys');
+  assertThrowsMessage(()=>context.PARLAY_ARCHIVE_COVERAGE(['nba']),'sport key');
+  assert.strictEqual(fetchLog.length,0);
+  route(tablePath,429,'{}');
+  assertThrowsMessage(()=>context.PARLAY_ARCHIVE_COVERAGE('table_tennis'),'HTTP 429');
+});
+
 console.log('');
 console.log(passed + ' passed, ' + failed + ' failed');
 if (failed > 0) process.exit(1);

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check the table-tennis archive in Google Sheets | ParlayAPI</title>
+  <meta name="description" content="Look up the table-tennis archive row count and game dates before you request odds. Compare one NBA source and run the same check in Google Sheets without a key.">
+  <link rel="canonical" href="https://jacobiusmakes.github.io/parlayapi-sheets/archive-coverage/">
+  <link rel="stylesheet" href="../preview.css">
+  <style>
+    main { max-width: 850px; }
+    select { max-width: 100%; padding: .55rem; font: inherit; background: white; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
+    .result { padding: .75rem 1rem; border-left: .25rem solid #216457; background: #edf3ef; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  </style>
+  <script defer src="../reader-kit.js"></script><script defer src="lookup.js"></script>
+</head>
+<body><main>
+<header><a href="../">ParlayAPI for Sheets</a></header>
+<h1>Is table tennis in the archive?</h1>
+<p>Start with a free archive lookup. It tells you how many rows the archive reports for a sport and which game dates bound them. Check current sportsbook prices separately.</p>
+<div class="controls"><label for="scope">Archive filter</label>
+<select id="scope" disabled><option value="table_tennis">Table tennis · all sources</option><option value="basketball_nba">NBA · draftkings_an</option></select>
+<button id="check" type="button" disabled>Check archive</button></div>
+<p class="result" id="result" role="status">Choose a filter and check its current summary.</p>
+<p><a id="direct" href="https://parlay-api.com/v1/historical/coverage?sport_key=table_tennis">Open the filtered JSON</a></p>
+<h2>Read the result</h2>
+<p>On December 5, 2026, the table-tennis lookup reported zero archive rows. The NBA lookup for <code>draftkings_an</code> reported 4,142 rows with game dates from October 24, 2023 through May 12, 2026. Those are dated examples. A count includes any result-only rows in that filter. The span can contain gaps.</p>
+<p>The public odds preview supports six selected sports. A table-tennis preview request returned <code>demo_sport_not_supported</code> on December 5. That response describes the demo. It leaves the current keyed table-tennis odds board unknown.</p>
+<h2>Bring the lookup into Google Sheets</h2>
+<p><a href="https://github.com/JacobiusMakes/parlayapi-sheets#install-about-2-minutes">Install the Sheets kit</a>, then paste the formula below in an empty cell. Leave five columns and two rows free for the result.</p>
+<pre><code id="formula">=PARLAY_ARCHIVE_COVERAGE("table_tennis")</code></pre>
+<p>For another sport, pass its sport key as the first argument, such as <code>"basketball_nba"</code>. To narrow the lookup, pass a source key as the second argument. Both filters are public. The formula needs no account credential.</p>
+<p>Need a particular competition, market and date? <a href="https://parlay-api.com/support">Ask about that coverage</a> before buying an export.</p>
+</main></body></html>

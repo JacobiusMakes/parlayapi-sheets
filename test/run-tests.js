@@ -431,6 +431,44 @@ test('PARLAY_ODDS with a stored key hits the live endpoint with the key header',
   assert.strictEqual(fetchLog[0].headers['X-API-Key'], 'test-key-123');
 });
 
+function fictionalBoard(prices) {
+  return JSON.stringify([{
+    home_team: 'Owls', away_team: 'Comets',
+    bookmakers: prices.map((price, index) => ({
+      key: 'book' + index, title: 'Book ' + index,
+      markets: [{key: 'h2h', outcomes: [{name: 'Owls', price}]}]
+    }))
+  }]);
+}
+
+test('empty and malformed quotes cannot displace a valid favorite in either formula', () => {
+  const invalid = ['', '  ', 'oops', 0, 99, -99, true, [], '1+20', '0x100'];
+  route('/v1/sandbox/sports/basketball_nba/odds', 200, fictionalBoard([...invalid, '−110']));
+  const grid = context.PARLAY_ODDS('nba', 'moneyline');
+  assertSameJson(grid[1].slice(3, 5), [-110, 'Book ' + invalid.length]);
+  assertSameJson(grid[1].slice(5), [...invalid.map(() => ''), -110]);
+  assertSameJson(context.PARLAY_BEST_LINE('Owls', 'nba')[1].slice(1, 3),
+    [-110, 'Book ' + invalid.length]);
+});
+
+test('both even-money spellings tie and a strictly better price wins', () => {
+  for (const [prices, best, book] of [
+    [[-100, '+100'], -100, 'Book 0'], [['+100', -100], 100, 'Book 0'],
+    [[-100, 100, '+105'], 105, 'Book 2'], [[-115, -110.5, -112], -110.5, 'Book 1']
+  ]) {
+    resetWorld();
+    route('/v1/sandbox/sports/basketball_nba/odds', 200, fictionalBoard(prices));
+    assertSameJson(context.PARLAY_ODDS('nba', 'moneyline')[1].slice(3, 5), [best, book]);
+    assertSameJson(context.PARLAY_BEST_LINE('Owls', 'nba')[1].slice(1, 3), [best, book]);
+  }
+});
+
+test('boards with only unusable prices return the existing empty-result errors', () => {
+  route('/v1/sandbox/sports/basketball_nba/odds', 200, fictionalBoard(['', 'absent', 0, null]));
+  assertThrowsMessage(() => context.PARLAY_ODDS('nba', 'moneyline'), 'no h2h odds');
+  assertThrowsMessage(() => context.PARLAY_BEST_LINE('Owls', 'nba'), 'no upcoming h2h line');
+});
+
 test('PARLAY_BEST_LINE with explicit sport returns header plus match row', () => {
   route('/v1/sandbox/sports/basketball_nba/odds', 200, fixture('sandbox_odds_nba.json'));
   const grid = context.PARLAY_BEST_LINE('Lakers', 'nba');

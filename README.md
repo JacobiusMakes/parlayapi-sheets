@@ -2,7 +2,9 @@
 
 [Fetch an NBA preview and download the CSV](https://jacobiusmakes.github.io/parlayapi-sheets/) to inspect the prices before installing anything. Each row identifies a game, a bookmaker and a team outcome. The sample contains up to five events per request.
 
-To put the same sample directly in a Google Sheet, [install the kit](#install-about-2-minutes) and enter this in an empty cell:
+For a first import without installing Apps Script, [open the two-row spreadsheet exercise](https://jacobiusmakes.github.io/parlayapi-sheets/#practice-import). Its fixed CSV lets you check that the fictional Comets price lands in F2 (105) and the Owls price in F3 (-118).
+
+To put the public NBA preview directly in a Google Sheet, [install the kit](#install-about-2-minutes) and enter this in an empty cell:
 
 ```
 =PARLAY_NBA_PREVIEW()

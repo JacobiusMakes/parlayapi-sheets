@@ -19,6 +19,10 @@
  <thead><tr><th>Event ID</th><th>Away</th><th>Home</th><th>Book key</th><th>Outcome</th><th>American price</th><th>Reported market time</th></tr></thead>
  <tbody id="rows"><tr><td>demo-01</td><td>Comets</td><td>Owls</td><td>north</td><td>Comets</td><td>105</td><td>2030-01-14T18:00:01Z</td></tr><tr><td>demo-01</td><td>Comets</td><td>Owls</td><td>north</td><td>Owls</td><td>-118</td><td>2030-01-14T18:00:01Z</td></tr></tbody>
  </table></div>
+ <h2 id="practice-import">Try a two-row import</h2>
+ <p><a href="examples/fictional-moneyline.csv" download>Download the fictional example CSV</a> for Excel, or paste this formula into A1 of a blank Google Sheet. Leave A1:G3 clear for the header and both rows.</p>
+ <pre><code>=IMPORTDATA("https://jacobiusmakes.github.io/parlayapi-sheets/examples/fictional-moneyline.csv")</code></pre>
+ <p>Look in column E for the team and column F for its American price. F2 should show 105 for the Comets and F3 should show -118 for the Owls. The practice file always contains these two rows. The <a href="https://parlay-api.com/v1/try/basketball_nba/odds">public NBA preview</a> returns a separate sample.</p>
  <h2>Open the CSV</h2>
  <p><a href="hawks-moneyline/">Which book changed Atlanta’s price?</a> Try the four-row exercise in your browser or <a href="https://github.com/JacobiusMakes/parlayapi-sheets/tree/main/workbooks/hawks-moneyline">compare two Atlanta moneyline snapshots in Excel</a>.</p>
  <p>In Google Sheets choose <strong>File → Import → Upload</strong>. In Excel use <strong>Data → From Text/CSV</strong>. Import event IDs as text to preserve their digits. A blank market time means the response provided no market timestamp for that price.</p>

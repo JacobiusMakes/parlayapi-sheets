@@ -27,6 +27,9 @@
  <h2>Open the CSV</h2>
  <p><a href="hawks-moneyline/">Which book changed Atlanta’s price?</a> Try the four-row exercise in your browser or <a href="https://github.com/JacobiusMakes/parlayapi-sheets/tree/main/workbooks/hawks-moneyline">compare two Atlanta moneyline snapshots in Excel</a>.</p>
  <p>In Google Sheets choose <strong>File → Import → Upload</strong>. In Excel use <strong>Data → From Text/CSV</strong>. Import event IDs as text to preserve their digits. A blank market time means the response provided no market timestamp for that price.</p>
+ <h2 id="convert-a-moneyline">What does Atlanta at −122 pay?</h2>
+ <p>On December 4, BetRivers moved Atlanta from −122 to −110 in two saved observations. A winning $100 bet would earn $81.97 at the first price and $90.91 at the second. The returned stake is separate.</p>
+ <p><a href="https://docs.google.com/spreadsheets/d/1SsyR_17CCVkrwuzmt_BD57pOOvFDIFJ0SVhQXyh-_pg/edit">Open the moneyline worksheet in Google Sheets</a> and choose <strong>File → Make a copy</strong>, or <a href="https://docs.google.com/spreadsheets/d/1SsyR_17CCVkrwuzmt_BD57pOOvFDIFJ0SVhQXyh-_pg/export?format=xlsx">download it for Excel</a>. Paste a price in column A, rows 7–18, to see decimal odds, break-even percentage and net profit. The formulas work without an API key or Apps Script.</p>
  <h2>Run the preview in a cell</h2>
  <p>Open <strong>Extensions → Apps Script</strong> in your sheet. Paste the <a href="https://github.com/JacobiusMakes/parlayapi-sheets/blob/main/Code.gs">Sheets kit</a> into the editor, save it, and enter this formula in an empty cell with seven free columns.</p>
  <pre><code>=PARLAY_NBA_PREVIEW()</code></pre>

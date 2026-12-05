@@ -53,6 +53,11 @@
     <details><summary>bet365</summary><p>Look at the middle column. Both observations show −106 at bet365, even though the market time advanced 3 minutes and 37 seconds.</p></details>
     <details><summary>BetRivers</summary><p>Correct. BetRivers went from −122 to −110. At those prices, the stake for a $100 profit on a winning bet went from $122 to $110. The two observations leave the timing of the change between them unknown.</p></details>
     <details><summary>Both books</summary><p>Both market clocks advanced. Only BetRivers showed a different Atlanta price in the two responses. The matching bet365 prices leave any movement between checks unknown.</p></details>
+    <section aria-labelledby="replay-in-code">
+      <h2 id="replay-in-code">Replay the two prices with your coding assistant</h2>
+      <p>Download the <a href="first.json" download="first.json">20:04 UTC snapshot</a> and the <a href="second.json" download="second.json">20:08 UTC snapshot</a>. Each JSON file contains only Atlanta’s side at these two books, with the market and book timestamps from that response.</p>
+      <p><a href="https://github.com/JacobiusMakes/parlayapi-agent-tools#compare-two-nba-boards-with-a-coding-assistant">Install the NBA quote comparison skill</a> in your project. Put both files in the project and ask, “Compare first.json with second.json. Which book changed its price on Atlanta? Show both prices and market times.”</p>
+    </section>
     <footer>
       <p><a href="https://github.com/JacobiusMakes/parlayapi-sheets/releases/download/hawks-moneyline-v1/hawks-moneyline.xlsx">Download the Excel workbook</a> to change a price and see the comparison recalculate. The workbook also includes each book’s timestamp and the event ID.</p>
       <p><a href="https://parlay-api.com/try?utm_source=github_pages&amp;utm_medium=workbook&amp;utm_campaign=hawks_moneyline_replay">Try the comparison on a current NBA board</a>. Match the event, book, market and team before comparing two prices.</p>

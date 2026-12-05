@@ -1,0 +1,48 @@
+{
+  "sample_scope": "Historical excerpt for Atlanta to win at two books",
+  "response_http_date": "2026-12-04T20:08:40Z",
+  "sport_key": "basketball_nba",
+  "events_returned": 1,
+  "events": [
+    {
+      "id": "8cb70b76df89729e0316a68da9ed4bd4",
+      "sport_key": "basketball_nba",
+      "home_team": "Atlanta Hawks",
+      "away_team": "Philadelphia 76ers",
+      "bookmakers": [
+        {
+          "key": "bet365",
+          "last_update": "2026-12-04T20:08:26Z",
+          "markets": [
+            {
+              "key": "h2h",
+              "last_update": "2026-12-04T20:07:29Z",
+              "outcomes": [
+                {
+                  "name": "Atlanta Hawks",
+                  "price": -106
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "betrivers",
+          "last_update": "2026-12-04T20:08:08Z",
+          "markets": [
+            {
+              "key": "h2h",
+              "last_update": "2026-12-04T20:08:07Z",
+              "outcomes": [
+                {
+                  "name": "Atlanta Hawks",
+                  "price": -110
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

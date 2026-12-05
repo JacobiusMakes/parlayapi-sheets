@@ -39,7 +39,7 @@ var PARLAY_CACHE_MAX_BYTES_ = 90000; // CacheService values cap at 100 KB; skip 
 var PARLAY_KEY_PROP_ = 'PARLAY_API_KEY';
 var PARLAY_GEN_PROP_ = 'PARLAY_CACHE_GEN';
 var PARLAY_SETTINGS_SHEET_ = 'ParlaySettings';
-var PARLAY_VERSION_ = '1.1.0';
+var PARLAY_VERSION_ = '1.1.1';
 
 // Friendly names -> live API sport keys.
 var PARLAY_SPORT_ALIASES_ = {
@@ -201,14 +201,25 @@ function parlayOutcomeLabel_(outcome) {
   return label;
 }
 
+/** Accept finite American prices or their decimal-string representation. */
+function parlayBookPrice_(raw) {
+  if (typeof raw === 'string') {
+    raw = raw.trim().replace(/^−/, '-');
+    if (!/^[+-]?\d+(?:\.\d+)?$/.test(raw)) return null;
+    raw = Number(raw);
+  }
+  return typeof raw === 'number' && isFinite(raw) && Math.abs(raw) >= 100 ? raw : null;
+}
+
+/** -100 and +100 both pay even money. Preserve the first book on a tie. */
+function parlayBetterBookPrice_(price, best) {
+  return price > best && !(price === 100 && best === -100);
+}
+
 /**
  * Build the line-shopping grid from an events payload.
  * Rows: one per event outcome. Columns: Matchup, Start, Side, Best,
  * Best Book, then one column per sportsbook.
- *
- * With American odds the numeric maximum is always the bettor-best
- * price (+150 beats -110, -105 beats -120), so Best is a simple max
- * and conditional formatting can use MAX() over the book columns.
  */
 function parlayOddsGrid_(events, marketKey, demo) {
   var books = []; // [{key, title}] in order of first appearance
@@ -234,13 +245,14 @@ function parlayOddsGrid_(events, marketKey, demo) {
         books.push({ key: bk.key, title: bk.title || bk.key });
       }
       (market.outcomes || []).forEach(function (oc) {
-        if (oc.price === undefined || oc.price === null) return;
+        var price = parlayBookPrice_(oc && oc.price);
+        if (price === null) return;
         var label = parlayOutcomeLabel_(oc);
         if (!priceByOutcome[label]) {
           priceByOutcome[label] = {};
           outcomeOrder.push(label);
         }
-        priceByOutcome[label][bk.key] = Number(oc.price);
+        priceByOutcome[label][bk.key] = price;
       });
     });
 
@@ -266,7 +278,7 @@ function parlayOddsGrid_(events, marketKey, demo) {
     var bestBook = '';
     books.forEach(function (b) {
       var p = r.prices[b.key];
-      if (p !== undefined && (best === null || p > best)) {
+      if (p !== undefined && (best === null || parlayBetterBookPrice_(p, best))) {
         best = p;
         bestBook = b.title;
       }
@@ -302,14 +314,13 @@ function parlayBestRows_(events, team, marketKey) {
       (bk.markets || []).forEach(function (mk) {
         if (mk.key !== marketKey) return;
         (mk.outcomes || []).forEach(function (oc) {
-          if (oc.price === undefined || oc.price === null) return;
-          if (String(oc.name).toLowerCase().indexOf(t) === -1) return;
+          var p = parlayBookPrice_(oc && oc.price);
+          if (p === null || String(oc.name).toLowerCase().indexOf(t) === -1) return;
           var label = parlayOutcomeLabel_(oc);
-          var p = Number(oc.price);
           if (!bestByLabel[label]) {
             bestByLabel[label] = { price: p, book: bk.title || bk.key };
             order.push(label);
-          } else if (p > bestByLabel[label].price) {
+          } else if (parlayBetterBookPrice_(p, bestByLabel[label].price)) {
             bestByLabel[label] = { price: p, book: bk.title || bk.key };
           }
         });

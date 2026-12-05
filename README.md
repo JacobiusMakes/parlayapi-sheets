@@ -87,7 +87,7 @@ Spills a full line-shopping board: one row per side of each upcoming game, one c
 - `market` (optional): `"moneyline"` (default), `"spreads"` or `"totals"`. Spreads and totals rows are labeled with their line (for example `Over 221.5`); books are only filled in on rows whose exact line they offer.
 - `refresh` (optional): point it at `ParlaySettings!$B$1` and the **ParlayAPI > Refresh now** menu item will recalculate the board on demand.
 
-Prices are American odds. A bigger number is always the better price for you (+150 beats +120, -105 beats -120), so the Best column is a simple maximum and conditional formatting stays easy.
+The Best column compares American prices for the same selection. For example, −105 pays more than −120. Both −100 and +100 pay even money. Best Book keeps the first book in a payout tie. Blank or malformed prices leave the book’s cell empty.
 
 ### `=PARLAY_BEST_LINE(team, [sport], [market], [refresh])`
 
@@ -136,10 +136,10 @@ The formula spills: columns A to E are Matchup, Start (UTC), Side, Best, Best Bo
 **3. Highlight the best price in each row.** Select the book columns from row 2 down, for example `F2:T200`. Then **Format > Conditional formatting > Custom formula is**:
 
 ```
-=AND(ISNUMBER(F2), F2=MAX($F2:$T2))
+=AND(ISNUMBER(F2), OR(F2=$D2, AND(ABS(F2)=100, ABS($D2)=100)))
 ```
 
-Pick a green fill and click Done. The best available price in every row lights up, and ties light up at every book offering them. (Adjust `F` and `T` if your book columns span a different range; with American odds the numeric maximum is always the bettor's best price, which is what makes this one-line rule correct.)
+Pick a green fill and click Done. The rule compares each book with the Best price in column D. If the best price is even money, it highlights both −100 and +100. Apply the rule to the columns your books occupy.
 
 **4. Make it readable.** Freeze row 1 (**View > Freeze > 1 row**), bold it, and set column B's number format to date time. Optional: a filter on row 1 (**Data > Create a filter**) lets you collapse to one matchup.
 

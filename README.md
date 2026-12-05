@@ -32,6 +32,17 @@ To see why a board can contain a team and still have no price for it, [run the t
 
 If you are choosing a data source before connecting this kit, [open the sports-data shortlist in Google Sheets](https://docs.google.com/spreadsheets/d/18mHNyHYu3TMdk00l9Zouou5RVmHyERVYNZKZjRmvAQg/edit?usp=sharing). The December 3, 2026 edition opens with two historical football datasets. Make a copy, choose the two resources you want to compare and keep trial notes beside each listing. The shortlist runs with ordinary spreadsheet formulas and needs no Apps Script or API key. An [Excel download](https://docs.google.com/spreadsheets/d/18mHNyHYu3TMdk00l9Zouou5RVmHyERVYNZKZjRmvAQg/export?format=xlsx) is also available.
 
+## Check the archive before requesting prices
+
+[Check the table-tennis archive in your browser](https://jacobiusmakes.github.io/parlayapi-sheets/archive-coverage/). The lookup reports rows and game dates for the requested sport and optional source. A zero applies to that archive filter. A positive count can include result-only rows and gaps between dates. Current odds availability needs a separate check.
+
+After installing the kit, enter either formula in an empty cell with room for five columns and two rows. Each uses the public archive lookup even if the sheet already has an API key.
+
+```
+=PARLAY_ARCHIVE_COVERAGE("table_tennis")
+=PARLAY_ARCHIVE_COVERAGE("nba", "draftkings_an")
+```
+
 ## Install (about 2 minutes)
 
 1. Open any Google Sheet (or make a new one at [sheets.new](https://sheets.new)).
@@ -52,6 +63,7 @@ After installing the kit, try one formula in an empty cell:
 | Type this | You get |
 |---|---|
 | `=PARLAY_NBA_PREVIEW()` | Up to five NBA events from the public preview, one row per returned team moneyline price |
+| `=PARLAY_ARCHIVE_COVERAGE("table_tennis")` | Archive row count and first and last game dates for one sport |
 | `=PARLAY_STATUS()` | Confirms install, shows demo vs live mode |
 | `=PARLAY_ODDS("nba")` | A full odds board (demo data until you add a key) |
 | `=PARLAY_DEVIG(-108, -112)` | Fair no-vig probabilities and fair odds for a two-sided market |

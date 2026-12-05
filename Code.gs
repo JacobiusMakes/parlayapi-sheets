@@ -7,6 +7,7 @@
  * =PARLAY_ functions in your sheet.
  *
  * Functions:
+ *   =PARLAY_ARCHIVE_COVERAGE(sport, [source]) archive counts and dates, no key
  *   =PARLAY_NBA_PREVIEW()                  one public NBA moneyline sample, no key
  *   =PARLAY_ODDS(sport, market)            full odds board, books across columns
  *   =PARLAY_BEST_LINE(team, [sport])       best available price for a team
@@ -39,7 +40,7 @@ var PARLAY_CACHE_MAX_BYTES_ = 90000; // CacheService values cap at 100 KB; skip 
 var PARLAY_KEY_PROP_ = 'PARLAY_API_KEY';
 var PARLAY_GEN_PROP_ = 'PARLAY_CACHE_GEN';
 var PARLAY_SETTINGS_SHEET_ = 'ParlaySettings';
-var PARLAY_VERSION_ = '1.1.1';
+var PARLAY_VERSION_ = '1.2.0';
 
 // Friendly names -> live API sport keys.
 var PARLAY_SPORT_ALIASES_ = {
@@ -435,6 +436,59 @@ function parlayFetchJson_(path, withKey) {
   return JSON.parse(body);
 }
 
+function parlayArchiveScope_(sport, source) {
+  if (typeof sport !== 'string' || !sport.trim()) {
+    throw new Error('ParlayAPI: supply one sport key, such as table_tennis.');
+  }
+  var key = parlayResolveSport_(sport, false);
+  var filter = source === undefined || source === null ? '' : source;
+  if (typeof filter !== 'string') throw new Error('ParlayAPI: supply one source key or leave it blank.');
+  filter = filter.trim().toLowerCase();
+  if (typeof key !== 'string' || !/^[a-z0-9][a-z0-9_.-]{0,99}$/.test(key) ||
+      (filter && !/^[a-z0-9][a-z0-9_.-]{0,99}$/.test(filter))) {
+    throw new Error('ParlayAPI: enter a sport and optional source as catalogue keys.');
+  }
+  return {sport: key, source: filter, path: '/v1/historical/coverage?sport_key=' +
+    encodeURIComponent(key) + (filter ? '&source=' + encodeURIComponent(filter) : '')};
+}
+
+function parlayArchiveRows_(payload, scope) {
+  var filters = payload && payload.filters_applied;
+  var summary = payload && payload.summary;
+  if (!filters || filters.sport_key !== scope.sport || filters.source !== (scope.source || null) ||
+      !payload.coverage_scope || payload.coverage_scope.counts_and_dates !== 'sport_source_intersection' ||
+      !summary || !Number.isSafeInteger(summary.total_rows) || summary.total_rows < 0) {
+    throw new Error('ParlayAPI: the archive did not confirm this filter and row count.');
+  }
+  function gameDate(value) {
+    if (value === '' || value === null) return '';
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+        !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value) {
+      throw new Error('ParlayAPI: the archive returned an invalid game date.');
+    }
+    return value;
+  }
+  var first = gameDate(summary.earliest_date);
+  var last = gameDate(summary.latest_date);
+  if ((first && last && first > last) || (summary.total_rows === 0 && (first || last))) {
+    throw new Error('ParlayAPI: the archive returned inconsistent game dates.');
+  }
+  return [['Sport key', 'Source filter', 'Archive rows', 'First game date', 'Last game date'],
+          [scope.sport, scope.source || 'All sources', summary.total_rows, first, last]];
+}
+
+/**
+ * Read the public archive row count and game-date bounds for a sport and optional source.
+ * @param {string} sport Sport key, for example "table_tennis", or alias such as "nba".
+ * @param {string} source Optional archive source key, for example "draftkings_an".
+ * @return {Array<Array>} Column headers and one summary row. Missing dates are blank.
+ * @customfunction
+ */
+function PARLAY_ARCHIVE_COVERAGE(sport, source) {
+  var scope = parlayArchiveScope_(sport, source);
+  return parlayArchiveRows_(parlayFetchJson_(scope.path, false), scope);
+}
+
 /** Fetch the odds payload for a sport, live when a key is set, sandbox otherwise. */
 function parlayFetchOdds_(sportInput, marketKey) {
   var keyed = !!parlayGetKey_();
@@ -819,6 +873,7 @@ function parlayMenuHelp() {
   SpreadsheetApp.getUi().alert('ParlayAPI for Sheets v' + PARLAY_VERSION_,
     'Try these in any cell:\n\n' +
     '=PARLAY_NBA_PREVIEW()\n' +
+    '=PARLAY_ARCHIVE_COVERAGE("table_tennis")\n' +
     '=PARLAY_ODDS("nba", "moneyline")\n' +
     '=PARLAY_BEST_LINE("Lakers", "nba")\n' +
     '=PARLAY_DEVIG(-108, -112)\n' +

@@ -16,6 +16,10 @@ The preview works without an API key. Separate functions let you build a board f
 
 ---
 
+## Convert a moneyline price
+
+At −122, a winning $100 stake earns $81.97 in profit. At −110, it earns $90.91. [Open the moneyline worksheet in Google Sheets](https://docs.google.com/spreadsheets/d/1SsyR_17CCVkrwuzmt_BD57pOOvFDIFJ0SVhQXyh-_pg/edit) and choose **File → Make a copy**, or [download the Excel workbook](https://docs.google.com/spreadsheets/d/1SsyR_17CCVkrwuzmt_BD57pOOvFDIFJ0SVhQXyh-_pg/export?format=xlsx). Paste a price into column A to see decimal odds, break-even percentage and net profit. The workbook includes the two historical Atlanta prices and accepts a copied minus sign.
+
 ## Try the offline workbook
 
 [Compare two observations of Atlanta’s moneyline](workbooks/hawks-moneyline/). The December 4 worksheet shows two sportsbooks over four minutes. Both reported a newer market time. Only one had a different observed price.

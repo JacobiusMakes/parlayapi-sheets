@@ -47,6 +47,6 @@ caption { padding: .6rem .8rem; background: #e0e9de; color: #14392f; font-weight
 th, td { padding: .6rem .8rem; border-bottom: 1px solid #d4ddd3; text-align: left; white-space: nowrap; }
 th { background: #f2f5ef; }
 td:nth-child(6) { font-weight: 700; font-variant-numeric: tabular-nums; }
-pre { display: inline-block; margin: .25rem 0; padding: .55rem 1rem; background: #e9eee4; font-size: 1rem; }
+pre { display: inline-block; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; margin: .25rem 0; padding: .55rem 1rem; background: #e9eee4; font-size: 1rem; }
 footer { margin-top: 2rem; border-top: 1px solid #8a9c93; }
 :focus-visible { outline: 3px solid #bd541c; outline-offset: 2px; }

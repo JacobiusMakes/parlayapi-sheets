@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>NBA props and event odds API credit calculator | ParlayAPI</title>
-  <meta name="description" content="Estimate credits per NBA game or player props page, set a daily polling limit and export a request schedule for Google Sheets or Excel. No API key needed.">
+  <title>NBA player props API cost calculator for Google Sheets | ParlayAPI</title>
+  <meta name="description" content="Compare monthly costs for two NBA props polling schedules. Estimate credits per page or event and export your checks to Google Sheets or Excel. No key needed.">
   <link rel="canonical" href="https://jacobiusmakes.github.io/parlayapi-sheets/nba-props-budget/">
-  <link rel="stylesheet" href="plan.css">
-  <script src="plan.js" defer></script>
+  <link rel="stylesheet" href="plan.css?v=monthly1">
+  <script src="plan.js?v=monthly1" defer></script>
 </head>
 <body>
 <main>
@@ -16,9 +16,9 @@
   <div class="lead">
     <div>
       <p class="label">NBA player props API calculator</p>
-      <h1>More checks<br>near tipoff.</h1>
+      <h1>What does each<br>schedule cost?</h1>
     </div>
-    <p>Check one NBA player points page every five minutes for three hours on ten nights and you’ll use <strong>1,080 credits</strong>. Shift checks toward tipoff and you’ll use <strong>780</strong> in the example below.</p>
+    <p><strong>Example.</strong> Check one NBA player points page every five minutes for three hours on ten nights and you’ll use <strong>1,080 credits</strong>. Shift checks toward tipoff and you’ll use <strong>780</strong>. That fits the free plan’s 1,000 monthly credits if this is your only usage.</p>
   </div>
   <details id="event-odds">
     <summary>One request per game? Calculate a daily limit.</summary>
@@ -71,6 +71,10 @@
       <p class="small">This estimate stands alone. It assumes one request per game per pass. Budget separately for retries and other requests. The calculator below is for sport-level props pages. Its CSV and bookmark cover only that schedule. Daily limits above have a separate download.</p>
     </div>
   </details>
+  <div class="month-launch">
+    <p><strong>Need five pages every minute?</strong> Compare 24 nights of five-hour windows with a schedule that checks every minute only in the final 15. See the trade-off before choosing a plan.</p>
+    <a href="#plan-100000-24-5-5-1" id="volume-example" hidden>Load a busy month →</a>
+  </div>
   <div id="controls" hidden>
     <fieldset>
       <legend>Plan sport-level props pages for the rest of your billing period</legend>
@@ -82,6 +86,12 @@
     </fieldset>
     <p id="error" role="alert" hidden></p>
     <div id="out">
+      <div id="month-check" tabindex="-1" hidden>
+        <div class="month-price" aria-live="polite" aria-atomic="true"><div><span>Even spacing</span><strong id="even-rate"></strong></div>
+          <div><span>Closer to tipoff</span><strong id="late-rate"></strong></div></div>
+        <p id="month-diff"></p>
+      </div>
+      <p id="month-scope" class="small">Each price covers one schedule on a fresh monthly allowance. The budget line compares usage with your current balance. Allow for other requests. <a href="https://parlay-api.com/pricing">Check current prices and access</a> before you buy. USD list prices checked December 15, 2026.</p>
       <div class="plans">
         <article id="even">
           <h2>Even spacing</h2>
@@ -90,6 +100,7 @@
           <p class="balance"></p>
           <div class="ruler" aria-hidden="true"></div>
           <p class="details"></p>
+          <div class="month"><strong></strong><p></p><a hidden></a></div>
           <button type="button" class="download">Download even schedule <span>CSV ↓</span></button>
         </article>
         <article id="late">
@@ -99,9 +110,11 @@
           <p class="balance"></p>
           <div class="ruler" aria-hidden="true"></div>
           <p class="details"></p>
+          <div class="month"><strong></strong><p></p><a hidden></a></div>
           <button type="button" class="download">Download late schedule <span>CSV ↓</span></button>
         </article>
       </div>
+      <p class="small month-note">A slower schedule can miss changes between checks. Test the player, book and price you need before paying. Monthly signup links identify the schedule and plan. A reported Google home or search referral adds a Google label. We leave your settings and search words out of the link.</p>
       <div class="adjust">
         <p id="fit-note" role="status"></p>
         <button id="fit" type="button">Use this gap</button>
@@ -115,7 +128,7 @@
     </div>
   </div>
   <p id="fallback">Interactive estimates need JavaScript. For the example above, 11 early checks and 15 late checks cost 78 credits per night. That leaves 220 of 1,000 credits after ten nights.</p>
-  <section class="next">
+  <section class="next" id="coverage">
     <div>
       <h2>Check coverage before spending credits</h2>
       <p>Use your key privately to check for NBA player points. The coverage request costs zero credits. It reports recent counts. Confirm the player, line and price separately before building around a particular market.</p>
@@ -124,6 +137,9 @@
     <a class="cta" id="signup" href="https://parlay-api.com/signup?utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=nba_props_budget&amp;utm_content=pregame_checks">Get a free API key →</a>
   </section>
   <section class="how">
+    <h2>How much does it cost to poll NBA props every minute?</h2>
+    <p>For five pages every minute over five hours, you make 1,500 page requests per night. At 3 credits a page for 24 nights, that’s 108,000 credits. Checking every 15 minutes until the final 15, then every minute, takes 34 checks per night and 12,240 credits for the same five pages. That cuts usage by almost 89%, but you may miss movement between checks. Both finish at one check a minute.</p>
+    <p>Google Sheets and Excel can open the schedule CSV. It contains timing and usage estimates. Confirm market coverage with a sample before committing to a schedule.</p>
     <h2>How many API calls will this use?</h2>
     <p>Count one check at the start of your window and stop before tipoff. Multiply checks by pages per check and game nights. Each billable NBA <code>/props</code> page in this estimate costs <strong>3 credits</strong>. A second page doubles the estimate. Check frequency cannot guarantee a new quote.</p>
     <p>Use one window per night. For separate games, filters or retries, allow for those requests before entering your available credits. The free plan includes 1,000 credits per month. Check <a href="https://parlay-api.com/pricing">current plans</a> and <a href="https://parlay-api.com/docs#credits">request costs</a> before running your project.</p>

@@ -5,9 +5,123 @@
   const byId = id => document.getElementById(id);
   const first = byId('first'), second = byId('second'), msg = byId('message'), cards = byId('cards');
   const status = (s,issue=false) => { msg.textContent=s; msg.toggleAttribute('data-issue',issue); };
+  const panel=byId('snapshot'), when=byId('when'), save=byId('calendar');
+  // A cached older model or page must still support its original two-file workflow.
+  const canInspect=Boolean(panel && model.inspectFirst && model.calendarFile);
+  const search=byId('find'), choice=byId('selection'), preview=byId('preview');
+  let sides=[];
+  function resetPlan() {
+    when.value='';
+    save.disabled=true;
+    byId('planned').textContent='Choose a time before downloading.';
+    byId('plan').open=false;
+  }
+  function resetFirst() {
+    if (!canInspect) return;
+    sides=[];
+    panel.hidden=true;
+    search.value='';
+    choice.replaceChildren();
+    preview.replaceChildren();
+    byId('count').textContent='';
+    resetPlan();
+  }
+  function selected() {
+    return choice.selectedIndex<0 ? null : sides[Number(choice.value)];
+  }
+  const book=p=>p.book==='fanduel'?'FanDuel':'DraftKings';
+  function caption(p) {
+    return p.player+' · '+(p.side==='over'?'Over':'Under')+' '+p.line;
+  }
+  function showPrice() {
+    resetPlan();
+    preview.replaceChildren();
+    const p=selected();
+    byId('pick').hidden=!p;
+    if (!p) return;
+    const top=node('div','');
+    top.className='row';
+    top.append(node('b',book(p)+' · Points'),node('strong',(p.price>0?'+':'−')+Math.abs(p.price)));
+    preview.append(top,node('b',caption(p)),
+      node('small',p.away+' at '+p.home+' · '+p.day),
+      node('small','Game ID · '+p.event),
+      node('small','Updated · '+reported(p.reported).replace(' UTC','\u00a0UTC')));
+    byId('plan').hidden=Date.now()>=lastPossible(p) || !window.crypto?.getRandomValues;
+  }
+  function filter() {
+    const query=search.value.trim().toLowerCase();
+    const options=document.createDocumentFragment();
+    sides.forEach((p,i)=>{
+      const title=caption(p)+' · '+book(p);
+      if (![title,p.away,p.home].join(' ').toLowerCase().includes(query)) return;
+      const item=node('option',title+' · '+p.day+' · '+p.away+' at '+p.home);
+      item.value=String(i);
+      options.append(item);
+    });
+    choice.replaceChildren(options);
+    const n=choice.options.length;
+    byId('count').textContent=n ? n+' of '+sides.length+' usable '+(sides.length===1?'price':'prices')+' shown.' :
+      'No match in this file. Check the spelling, market and filters before spending more credits.';
+    showPrice();
+  }
+  function showFirst(items) {
+    if (!items.length) {
+      status('No usable full-game player points prices in this file. Check the filters, timestamps and available sides before spending more credits.',true);
+      return;
+    }
+    sides=items;
+    filter();
+    panel.hidden=false;
+    status('First page checked locally. Check your selection below or add the later file to compare all matches.');
+  }
+  // Even in UTC−12, this game date has ended by noon UTC the following day.
+  function lastPossible(p) {return Date.parse(p.day+'T00:00:00Z')+36*3600000;}
+  function schedule() {
+    save.disabled=true;
+    const info=byId('planned'), p=selected();
+    if (!p || panel.hidden) return;
+    const value=when.value, moment=new Date(value);
+    const local=new Date(moment.getTime()-moment.getTimezoneOffset()*60000);
+    if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value) || !Number.isFinite(moment.getTime()) ||
+        local.toISOString().slice(0,16)!==value || moment.getTime()<=Date.now()) {
+      info.textContent='Choose a valid future time on this device.';
+      return;
+    }
+    if (moment.getTime()>=lastPossible(p)) {
+      info.textContent='That time is after the game date. Check tipoff and choose an earlier time.';
+      return;
+    }
+    const fmt=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'long'});
+    info.textContent='Return '+fmt.format(moment)+' ('+moment.toISOString().slice(0,16).replace('T',' ')+' UTC). Check that this is before tipoff.';
+    save.disabled=false;
+    return moment.getTime();
+  }
+  if (canInspect) {
+    search.addEventListener('input',filter);
+    choice.addEventListener('change',showPrice);
+    when.addEventListener('input',schedule);
+    save.addEventListener('click',()=>{
+      const start=schedule();
+      if (!start) return;
+      try {
+        const nonce=Array.from(window.crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+        const body=model.calendarFile(start,Date.now(),nonce);
+        const link=document.createElement('a');
+        link.download='nba-snapshot-check.ics';
+        link.href=URL.createObjectURL(new Blob([body],{type:'text/calendar;charset=utf-8'}));
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+      } catch {
+        byId('planned').textContent='Could not create this calendar file. Check the time or set a reminder manually.';
+      }
+    });
+  }
   let generation=0, download=null;
   function clear(clearInputs) {
     generation++;
+    resetFirst();
     if (clearInputs) first.value=second.value='';
     byId('output').hidden=true;
     cards.replaceChildren();
@@ -60,7 +174,19 @@
     clear(false);
     const turn=generation;
     const files=[first.files[0],second.files[0]];
-    if (!files.every(Boolean)) {status('Select both files, earlier page first.');return;}
+    if (files[0] && !files[1] && canInspect) {
+      const file=files[0];
+      if (!file.size || file.size>model.limit) {status('Choose a nonempty file up to 2 MB.',true);return;}
+      status('Checking the earlier page in this tab…');
+      try {
+        const raw = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+        if (turn===generation) showFirst(model.inspectFirst(raw));
+      } catch {
+        if (turn===generation) status('Could not read the first page. Check the format before making another request. Use an ungrouped NBA player_points array from FanDuel or DraftKings with at most 2,000 rows.',true);
+      }
+      return;
+    }
+    if (!files.every(Boolean)) {status('Choose the earlier page first.');return;}
     if (files.some(f=>!f.size || f.size>model.limit)) {status('Choose two nonempty JSON files, at most 2 MB each.',true);return;}
     if (files[0]===files[1]) {status('Choose two separately saved pages.',true);return;}
     status('Reading both files locally…');
@@ -87,7 +213,7 @@
     a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   });
-  addEventListener('pagehide',()=>{clear(true);status('Select both files, earlier page first.');});
+  addEventListener('pagehide',()=>{clear(true);status('Choose the earlier page first.');});
   clear(true);
   byId('instant').addEventListener('click',()=>{
     byId('demo').click();

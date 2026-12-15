@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Compare NBA player prop odds and export price changes | ParlayAPI</title>
-  <meta name="description" content="Compare two saved NBA player points pages from DraftKings or FanDuel. Match the same player, line and side, then export a CSV for Excel or Google Sheets.">
+  <meta name="description" content="Check your first saved NBA player points page from DraftKings or FanDuel before requesting another. Match the same player, line and side, then export a CSV for Excel or Google Sheets.">
   <link rel="canonical" href="https://jacobiusmakes.github.io/parlayapi-sheets/nba-prop-movement/">
   <link rel="stylesheet" href="compare.css">
   <script defer src="match.js"></script>
@@ -20,8 +20,8 @@
     <div>
       <p class="eyebrow">NBA · Player points</p>
       <h1>Did the price move on the same line?</h1>
-      <p>Compare two saved player props pages. See which prices changed and take the results into Google Sheets or Excel.</p>
-      <div class="row"><button id="instant" class="cta dark" hidden>Try the example ↓</button><a href="#compare">Compare files</a></div>
+      <p>Check one saved page for your player and line. Add the next page to see price changes and export them for Google Sheets or Excel.</p>
+      <div class="row"><button id="instant" class="cta dark" hidden>Try the example ↓</button><a href="#compare">Check my file</a></div>
     </div>
     <section class="ticket" aria-label="Fictional price example">
       <div class="row"><b>Fictional example</b><span>FanDuel</span></div>
@@ -32,8 +32,8 @@
     </section>
   </div>
   <section class="work" id="compare">
-    <h2>Compare two snapshots</h2>
-    <p>Choose two ungrouped ParlayAPI JSON response bodies with American odds. Files stay in this tab. No API call or login here. Keep keys and headers out of your files.</p>
+    <h2>Start with one snapshot</h2>
+    <p>Choose an ungrouped ParlayAPI JSON response with American odds. A second file is only needed to compare prices. Files stay in this tab. No API call or login here. Keep keys and headers out of your files.</p>
     <a href="#start">How to get two snapshots</a>
     <p id="boot">Enable JavaScript and load this page fully to compare files. The example above also works as a reading guide.</p>
     <div id="app" hidden>
@@ -45,7 +45,31 @@
         <label>1 · Earlier page<input type="file" id="first" accept=".json,application/json"></label>
         <label>2 · Later page<input type="file" id="second" accept=".json,application/json"></label>
       </div>
-      <p id="message" role="status" aria-live="polite">Start with the example or select both files. Maximum 2 MB per file.</p>
+      <p id="message" role="status" aria-live="polite">Try the example or choose the earlier page. Maximum 2 MB per file.</p>
+      <section id="snapshot" hidden aria-labelledby="first-title">
+        <h3 id="first-title">What’s in your first file?</h3>
+        <label>Find a player, team or book
+          <input id="find" type="search" autocomplete="off" spellcheck="false" maxlength="120">
+        </label>
+        <p id="count" role="status"></p>
+        <div id="pick">
+          <label>Check a selection
+            <select id="selection"></select>
+          </label>
+          <div class="card" id="preview"></div>
+          <p>Keep this file. For the next check, use the same game, player, book, line and side. The comparison checks every matching price in both files.</p>
+          <details id="plan">
+            <summary>Plan a second check before tipoff</summary>
+            <p>Choose a future time on this device. A game date alone doesn’t tell us when play starts. Check your credits and the schedule first.</p>
+            <label>When to return (local time)
+              <input type="datetime-local" id="when" autocomplete="off">
+            </label>
+            <p id="planned" role="status"></p>
+            <button type="button" id="calendar" disabled>Download calendar file</button>
+            <p class="foot">Open the .ics file in your calendar to add one reminder. It contains a time and a link back here. You’ll choose the files again. No player names, prices or files go into your calendar. Alerts depend on your calendar settings.</p>
+          </details>
+        </div>
+      </section>
       <div id="output" hidden>
         <div class="row results"><h3 id="label" tabindex="-1"></h3><button id="export">Download CSV</button></div>
         <div id="cards"></div>
@@ -58,7 +82,7 @@
     <h2>Get two snapshots of one game</h2>
     <ol>
       <li><b>Check coverage first.</b> Use your key privately with the <a href="https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/nba-player-points#2-check-the-market-once">zero-credit coverage check</a>. A book count alone cannot confirm a specific player or price.</li>
-      <li><b>Save the first page.</b> Pick a future game and use the <a href="https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/nba-player-points#optional-paid-steps-for-a-future-game">Python save commands</a> with one book. Verify that your player, line and side have a price before spending more. The commands use 3 credits per billable page, even if empty.</li>
+      <li><b>Save the first page.</b> Pick a future game and use the <a href="https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/nba-player-points#optional-paid-steps-for-a-future-game">Python save commands</a> with one book. Load the file above. Check the player, line and side, then download a calendar reminder if you want to return before tipoff. The commands use 3 credits per billable page, even if empty.</li>
       <li><b>Before tipoff, come back to this page.</b> Check your balance and save one more page with the same filters. Two billable pages cost 6 credits. Choose both files above to compare. If a selection is missing, leave it unknown and check your filters before another call.</li>
     </ol>
     <a href="../nba-props-budget/">Estimate a longer schedule →</a>

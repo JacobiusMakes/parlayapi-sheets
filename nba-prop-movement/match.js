@@ -65,6 +65,32 @@
     for (const [k,q] of quotes) if (counts.get(q.key) !== 1) quotes.delete(k);
     return quotes;
   }
+  // Use the exact same rejection, clock and duplicate rules as the two-page comparison.
+  function inspectFirst(raw) {
+    return Array.from(prices(parse(raw)).values(), ({r,side,price}) => ({
+      day:r.game_date, event:r.canonical_event_id, away:r.away_team, home:r.home_team,
+      book:r.bookmaker, player:r.player, line:r.line, side, price, reported:r.last_update
+    }));
+  }
+  function calendarFile(start,now,nonce) {
+    // All body fields are constants. Dates are UTC. No file values enter the calendar.
+    requireThat(Number.isSafeInteger(start) && Number.isSafeInteger(now) && start>now &&
+      start%60000===0 && now>0 && start<Date.UTC(9999,11,30) &&
+      typeof nonce==='string' && /^[a-f0-9]{32}$/.test(nonce));
+    const utc = n => new Date(n).toISOString().slice(0,19).replace(/[-:]/g,'')+'Z';
+    return [
+      'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ParlayAPI//Snapshot check//EN',
+      'BEGIN:VEVENT','UID:'+nonce+'@parlay-api.com','DTSTAMP:'+utc(now),
+      'DTSTART:'+utc(start),'DURATION:PT5M','TRANSP:TRANSPARENT',
+      'SUMMARY:Compare a second NBA snapshot',
+      'DESCRIPTION:Check tipoff and credits first. Reopen your first file.\\n',
+      ' https://jacobiusmakes.github.io/parlayapi-sheets/',
+      ' nba-prop-movement/#compare',
+      'URL:https://jacobiusmakes.github.io/parlayapi-sheets/nba-prop-movement/',
+      'BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:PT0S','DESCRIPTION:Check your NBA snapshot',
+      'END:VALARM','END:VEVENT','END:VCALENDAR',''
+    ].join('\r\n');
+  }
   function compare(first,second) {
     const a = prices(parse(first)), b = prices(parse(second)), pairs = [];
     for (const [k,q] of a) {
@@ -100,7 +126,7 @@
     const later = {...row,over_price:-120,last_update:'2026-12-18T16:00:00Z'};
     return [[row],[later,{...later,line:23.5,over_sid:'example-B',over_price:110}]].map(x=>JSON.stringify(x));
   }
-  const api = Object.freeze({compare,example,csv,limit});
+  const api = Object.freeze({compare,example,csv,limit,inspectFirst,calendarFile});
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PropPairs = api;
 })(globalThis);

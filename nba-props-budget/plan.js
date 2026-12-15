@@ -1,10 +1,79 @@
-/* An offline estimate. The only inputs are five whole numbers. */
+/* Two independent offline estimates. Only the props schedule goes into a plan link. */
 (function () {
   'use strict';
   const limits = { credits: [0, 10000000], nights: [1, 31], hours: [1, 6], pages: [1, 100], gap: [1, 360] };
   const fields = Object.keys(limits);
   const perPage = 3;
   const valid = (key, n) => Number.isInteger(n) && n >= limits[key][0] && n <= limits[key][1];
+
+  const eventLimits = {balance:[0, 10000000], games:[1, 1000], markets:[1, 100],
+    regions:[1, 50], passes:[1, 10000]};
+
+  function eventCost(plan) {
+    for (const [key, [min, max]] of Object.entries(eventLimits)) {
+      if (!Number.isInteger(plan[key]) || plan[key] < min || plan[key] > max) {
+        throw new RangeError('Invalid event estimate');
+      }
+    }
+    const {balance, games, markets, regions, passes} = plan;
+    const perGame = markets * regions;
+    const lap = perGame * games;
+    const total = lap * passes;
+    return {perGame, lap, total, fit:Math.floor(balance / lap), left:balance - total,
+      single:games * passes};
+  }
+
+  function eventCalculator() {
+    const panel = byId('event-odds');
+    if (!panel) return;
+    const keys = Object.keys(eventLimits);
+    const input = key => byId('event-' + key);
+    const quantity = n => fmt(n) + (n === 1 ? ' credit' : ' credits');
+    function refresh() {
+      const plan = {};
+      let error = '';
+      for (const key of keys) {
+        const field = input(key);
+        const [min, max] = eventLimits[key];
+        const n = field.valueAsNumber;
+        const ok = field.validity.valid && Number.isInteger(n) && n >= min && n <= max;
+        field.setAttribute('aria-invalid', String(!ok));
+        if (!ok && !error) {
+          error = field.labels[0].textContent + ' needs a whole number from ' + fmt(min) + ' to ' + fmt(max) + '.';
+        }
+        plan[key] = n;
+      }
+      input('error').textContent = error;
+      input('error').hidden = !error;
+      input('receipt').hidden = input('option').hidden = input('cut').hidden = Boolean(error);
+      if (error) return;
+      const result = eventCost(plan);
+      for (const key of ['total','lap','fit']) input(key).textContent = fmt(result[key]);
+      input('detail').textContent = fmt(result.single) +
+        (result.single === 1 ? ' request' : ' requests') + ' × ' + quantity(result.perGame) + ' each';
+      input('risk').textContent = result.left < 0
+        ? quantity(-result.left) + ' over budget. ' + (result.fit ? 'Stop before pass ' + fmt(result.fit + 1) + '.' : 'One full pass does not fit.')
+        : quantity(result.left) + ' left after the planned passes.';
+      input('risk').classList.toggle('too-much', result.left < 0);
+      input('option').textContent = 'Need only one market in one region? The same number of requests would cost ' + quantity(result.single) + '.';
+      input('option').hidden = result.perGame === 1;
+      input('cut').disabled = result.perGame === 1;
+    }
+    keys.forEach(key => input(key).addEventListener('input', refresh));
+    input('cut').addEventListener('click', () => {
+      input('markets').value = input('regions').value = '1';
+      refresh();
+      input('markets').focus();
+    });
+    input('reset').addEventListener('click', () => {
+      keys.forEach(key => { input(key).value = input(key).defaultValue; });
+      refresh();
+      input('balance').focus();
+    });
+    refresh();
+    input('tool').hidden = false;
+    if (location.hash === '#event-odds') panel.open = true;
+  }
 
   function estimate(inputs) {
     if (!fields.every(key => valid(key, inputs[key]))) throw new RangeError('Invalid plan');
@@ -36,7 +105,7 @@
   }
 
   if (typeof document === 'undefined') {
-    if (typeof module !== 'undefined') module.exports = {estimate, csv};
+    if (typeof module !== 'undefined') module.exports = {estimate, csv, eventCost};
     return;
   }
 
@@ -166,8 +235,12 @@
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     });
   }
-  window.addEventListener('hashchange', load);
+  window.addEventListener('hashchange', () => {
+    if (location.hash === '#event-odds' && byId('event-odds')) { byId('event-odds').open = true; return; }
+    load();
+  });
   load();
   byId('controls').hidden = false;
   byId('fallback').hidden = true;
+  eventCalculator();
 })();

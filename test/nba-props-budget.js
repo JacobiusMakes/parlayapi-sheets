@@ -88,3 +88,45 @@ for (const field of Object.keys(singleGame)) {
   if (field !== 'balance') assert.throws(() => eventCost({...singleGame, [field]:0}), RangeError);
 }
 console.log(eventCases + ' single-event budgets passed');
+
+{
+  const {dailyPlan, dailyCsv} = require('../nba-props-budget/plan');
+  const example = {balance:1000, games:8, markets:4, regions:2, passes:16};
+  assert.deepEqual(dailyPlan(example, 7, 0), {
+    days:7, reserve:0, lap:64, passes:2, daily:128, spend:896, left:104
+  });
+  let count = 0;
+  for (const balance of [0,1,63,64,127,128,447,448,895,896,1000,10000000]) {
+    for (const days of [1,2,7,31]) {
+      for (const reserve of new Set([0,Math.floor(balance / 2),balance])) {
+        for (const passes of [1,16,10000]) {
+          for (const shape of [[1,1,1],[8,4,2],[1000,100,50]]) {
+            const [games,markets,regions] = shape;
+            const input = {games,markets,regions,balance,passes};
+            const schedule = dailyPlan(input,days,reserve);
+            const lap = games*markets*regions;
+            assert.equal(schedule.daily, schedule.passes*lap);
+            assert.equal(schedule.spend, schedule.daily*days);
+            assert.equal(schedule.left, balance - schedule.spend);
+            assert(schedule.left >= reserve && schedule.passes <= passes);
+            assert(schedule.passes === passes || schedule.left < reserve + lap*days);
+            if (!schedule.passes) assert.throws(() => dailyCsv(input,days,reserve),RangeError);
+            else {
+              const lines = dailyCsv(input,days,reserve).trim().split('\r\n');
+              assert.equal(lines.length,days+1);
+              for (let d=1; d<=days; d++) assert.deepEqual(lines[d].split(',').map(Number),
+                [d,games,markets,regions,schedule.passes,lap,schedule.daily,balance-d*schedule.daily,reserve]);
+            }
+            count++;
+          }
+        }
+      }
+    }
+  }
+  for (const bad of [NaN, Infinity, -1, 1.5, '3', null, undefined, 1001]) {
+    assert.throws(() => dailyPlan(example,bad,0),RangeError);
+    assert.throws(() => dailyCsv(example,7,bad),RangeError);
+  }
+  for (const bad of [0,32]) assert.throws(() => dailyPlan(example,bad,0),RangeError);
+  console.log(count+' daily plans and CSV limits passed');
+}

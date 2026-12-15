@@ -23,12 +23,87 @@
       single:games * passes};
   }
 
+  // Keep the estimate separate from actual usage. Never round up to a partial pass.
+  function dailyPlan(plan, days, reserve) {
+    const {lap} = eventCost(plan);
+    if (!Number.isInteger(days) || days < 1 || days > 31 ||
+        !Number.isInteger(reserve) || reserve < 0 || reserve > plan.balance) {
+      throw new RangeError('Invalid days or reserve');
+    }
+    const passes = Math.min(plan.passes, Math.floor((plan.balance - reserve) / (days * lap)));
+    const daily = passes * lap;
+    const spend = daily * days;
+    return {days, reserve, lap, passes, daily, spend, left:plan.balance - spend};
+  }
+
+  function dailyCsv(plan, days, reserve) {
+    const row = dailyPlan(plan, days, reserve);
+    if (row.passes === 0) throw new RangeError('No full pass fits each day');
+    const table = [['active_day','games','billable_markets','regions','max_passes',
+      'credits_per_pass','daily_credit_limit','estimated_balance_after_day','credits_set_aside']];
+    for (let day = 1; day <= days; day++) {
+      table.push([day, plan.games, plan.markets, plan.regions, row.passes,
+        row.lap, row.daily, plan.balance - day * row.daily, reserve]);
+    }
+    return table.map(r => r.join(',')).join('\r\n') + '\r\n';
+  }
+
   function eventCalculator() {
     const panel = byId('event-odds');
     if (!panel) return;
+    const hasPace = Boolean(byId('event-pace'));
     const keys = Object.keys(eventLimits);
     const input = key => byId('event-' + key);
     const quantity = n => fmt(n) + (n === 1 ? ' credit' : ' credits');
+    function pace(plan) {
+      const daysField = input('days');
+      const reserveField = input('reserve');
+      const days = daysField.valueAsNumber;
+      const reserve = reserveField.valueAsNumber;
+      const badDays = !daysField.validity.valid || !Number.isInteger(days) || days < 1 || days > 31;
+      const badReserve = !reserveField.validity.valid || !Number.isInteger(reserve) ||
+        reserve < 0 || reserve > plan.balance;
+      daysField.setAttribute('aria-invalid', String(badDays));
+      reserveField.setAttribute('aria-invalid', String(badReserve));
+      const error = badDays ? 'Enter 1 to 31 whole days.'
+        : badReserve ? 'Set aside a whole number from 0 to ' + fmt(plan.balance) + '.' : '';
+      input('pace-error').textContent = error;
+      input('pace-error').hidden = !error;
+      input('plan').hidden = Boolean(error);
+      input('export').disabled = true;
+      if (error) return;
+      const result = dailyPlan(plan, days, reserve);
+      const dayText = days === 1 ? 'one day' : fmt(days) + ' days';
+      const bar = input('days-bar');
+      bar.replaceChildren();
+      if (!result.passes) {
+        input('cap').textContent = 'No full pass fits every day.';
+        input('spend').textContent = 'One pass a day for ' + dayText + ' needs ' +
+          quantity(result.lap * days) + '. You have ' + quantity(plan.balance - reserve) + ' available.';
+        input('stop').textContent = 'Reduce the number of games, markets, regions or days before starting.';
+        return;
+      }
+      input('cap').textContent = 'Stop after ' + fmt(result.passes) +
+        (result.passes === 1 ? ' pass' : ' passes') + (days === 1 ? ' today.' : ' per day.');
+      for (let day = 1; day <= days; day++) {
+        const segment = document.createElement('span');
+        segment.style.flexGrow = String(result.daily);
+        bar.appendChild(segment);
+      }
+      if (result.left) {
+        const balance = document.createElement('span');
+        balance.className = 'unspent';
+        balance.style.flexGrow = String(result.left);
+        bar.appendChild(balance);
+      }
+      input('spend').textContent = quantity(result.daily) + ' a day for ' + dayText +
+        ' uses ' + quantity(result.spend) + '. ' + quantity(result.left) + ' left' +
+        (reserve ? ', including ' + quantity(reserve) + ' set aside.' : '.');
+      input('stop').textContent = 'Keep at least ' + quantity(plan.balance - result.daily) +
+        ' after today’s checks. Recalculate if your costs change.';
+      input('export').disabled = false;
+      return {plan, days, reserve};
+    }
     function refresh() {
       const plan = {};
       let error = '';
@@ -46,27 +121,46 @@
       input('error').textContent = error;
       input('error').hidden = !error;
       input('receipt').hidden = input('option').hidden = input('cut').hidden = Boolean(error);
+      if (hasPace) {
+        input('pace').hidden = Boolean(error);
+        input('export').disabled = true;
+      }
       if (error) return;
       const result = eventCost(plan);
       for (const key of ['total','lap','fit']) input(key).textContent = fmt(result[key]);
       input('detail').textContent = fmt(result.single) +
         (result.single === 1 ? ' request' : ' requests') + ' × ' + quantity(result.perGame) + ' each';
       input('risk').textContent = result.left < 0
-        ? quantity(-result.left) + ' over budget. ' + (result.fit ? 'Stop before pass ' + fmt(result.fit + 1) + '.' : 'One full pass does not fit.')
+        ? quantity(-result.left) + ' over budget. ' + (result.fit ? 'Balance runs short at pass ' + fmt(result.fit + 1) + '.' : 'One full pass does not fit.')
         : quantity(result.left) + ' left after the planned passes.';
       input('risk').classList.toggle('too-much', result.left < 0);
       input('option').textContent = 'Need only one market in one region? The same number of requests would cost ' + quantity(result.single) + '.';
       input('option').hidden = result.perGame === 1;
       input('cut').disabled = result.perGame === 1;
+      if (hasPace) return pace(plan);
     }
-    keys.forEach(key => input(key).addEventListener('input', refresh));
+    const controls = hasPace ? keys.concat(['days', 'reserve']) : keys;
+    controls.forEach(key => input(key).addEventListener('input', refresh));
+    if (hasPace) input('export').addEventListener('click', () => {
+      const current = refresh();
+      if (!current) return;
+      const file = new Blob([dailyCsv(current.plan, current.days, current.reserve)], {type:'text/csv;charset=utf-8'});
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(file);
+      link.href = url;
+      link.download = 'event-odds-daily-limits.csv';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    });
     input('cut').addEventListener('click', () => {
       input('markets').value = input('regions').value = '1';
       refresh();
       input('markets').focus();
     });
     input('reset').addEventListener('click', () => {
-      keys.forEach(key => { input(key).value = input(key).defaultValue; });
+      controls.forEach(key => { input(key).value = input(key).defaultValue; });
       refresh();
       input('balance').focus();
     });
@@ -105,7 +199,7 @@
   }
 
   if (typeof document === 'undefined') {
-    if (typeof module !== 'undefined') module.exports = {estimate, csv, eventCost};
+    if (typeof module !== 'undefined') module.exports = {estimate, csv, eventCost, dailyPlan, dailyCsv};
     return;
   }
 

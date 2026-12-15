@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>NBA props and event odds API credit calculator | ParlayAPI</title>
-  <meta name="description" content="Check how many credits your odds API requests use per game or per props page. Compare two polling schedules, fit one to your budget and download the CSV for Google Sheets or Excel.">
+  <meta name="description" content="Estimate credits per NBA game or player props page, set a daily polling limit and export a request schedule for Google Sheets or Excel. No API key needed.">
   <link rel="canonical" href="https://jacobiusmakes.github.io/parlayapi-sheets/nba-props-budget/">
   <link rel="stylesheet" href="plan.css">
   <script src="plan.js" defer></script>
@@ -21,35 +21,53 @@
     <p>Check one NBA player points page every five minutes for three hours on ten nights and you’ll use <strong>1,080 credits</strong>. Shift checks toward tipoff and you’ll use <strong>780</strong> in the example below.</p>
   </div>
   <details id="event-odds">
-    <summary>One odds request per game? Check that cost first.</summary>
+    <summary>One request per game? Calculate a daily limit.</summary>
     <div class="event-body">
       <p class="label">Single-event odds · before you run a loop</p>
       <h2>Can you check eight games 16 times?</h2>
-      <p>Check eight games separately with four billable markets in two regions. One pass costs <strong>64 credits</strong>. At 16 passes you’d need <strong>1,024</strong>. With 1,000 left, stop after 15 full passes. If you only need one market in one region, all 16 passes cost 128.</p>
+      <p>Check eight games separately with four billable markets in two regions. One pass costs <strong>64 credits</strong>. At 16 passes you’d need <strong>1,024</strong>. With 1,000 credits, 15 full passes fit in total. To stretch that balance across seven days, stop after two passes a day. That uses 896 and leaves 104. If you only need one market in one region, all 16 passes cost 128.</p>
       <div id="event-tool" hidden>
         <fieldset>
-          <legend>Price your run</legend>
+          <legend>How much would today cost?</legend>
           <label>Credits left<input type="number" step="1" inputmode="numeric" min="0" max="10000000" value="1000" id="event-balance"></label>
           <label>Games<input type="number" step="1" inputmode="numeric" min="1" max="1000" value="8" id="event-games"></label>
           <label>Billable markets<input type="number" step="1" inputmode="numeric" min="1" max="100" value="4" id="event-markets"></label>
           <label>Regions<input type="number" step="1" inputmode="numeric" min="1" max="50" value="2" id="event-regions"></label>
-          <label>Passes<input type="number" step="1" inputmode="numeric" min="1" max="10000" value="16" id="event-passes"></label>
+          <label>Passes wanted today<input type="number" step="1" inputmode="numeric" min="1" max="10000" value="16" id="event-passes"></label>
         </fieldset>
         <p id="event-error" role="alert" hidden></p>
         <div id="event-receipt" role="status" aria-live="polite" aria-atomic="true">
-          <div><span>Planned credits</span><strong id="event-total"></strong></div>
+          <div><span>Requested today</span><strong id="event-total"></strong></div>
           <div><span>One full pass</span><strong id="event-lap"></strong></div>
-          <div><span>Full passes you can afford</span><strong id="event-fit"></strong></div>
+          <div><span>Passes if you spend it all today</span><strong id="event-fit"></strong></div>
           <p id="event-detail"></p>
           <p id="event-risk"></p>
         </div>
         <p id="event-option"></p>
         <button id="event-cut" type="button">Try one market and one region</button>
         <button id="event-reset" type="button">Restore example</button>
+        <section class="pace" id="event-pace" hidden aria-labelledby="pace-title">
+          <h3 id="pace-title">Save enough for tomorrow</h3>
+          <p>Give each active day the same limit. Include today and only count days before your credits reset. Set aside credits for other requests first.</p>
+          <fieldset>
+            <legend>Split the balance</legend>
+            <label>Active days<input type="number" step="1" inputmode="numeric" min="1" max="31" value="7" id="event-days"></label>
+            <label>Credits to set aside<input type="number" step="1" inputmode="numeric" min="0" max="10000000" value="0" id="event-reserve"></label>
+          </fieldset>
+          <p id="event-pace-error" role="alert" hidden></p>
+          <div id="event-plan" role="status" aria-live="polite" aria-atomic="true">
+            <strong id="event-cap"></strong>
+            <div id="event-days-bar" aria-hidden="true"></div>
+            <p id="event-spend"></p>
+            <p id="event-stop"></p>
+          </div>
+          <button id="event-export" disabled type="button">Download daily limits (CSV)</button>
+          <p class="small">This plan assumes the same number of games and cost per pass each day. It cannot stop your app or reserve credits in your account. Check actual usage before each pass. Stop if a price you need, the cost or the remaining balance is missing.</p>
+        </section>
       </div>
       <p><strong>Try a single request first.</strong> For <code>/v1/sports/{sport_key}/events/{event_id}/odds</code>, multiply billable market entries by requested regions. When available, <code>x-markets-served</code> lists the market entries that count. Selecting bookmakers changes the book filter. The region count still affects this price. Empty results can cost credits. Check <code>x-requests-last</code> and <code>x-requests-remaining</code> before another pass.</p>
       <p>If all you need is NBA player points across several games, check whether a sport-level <a href="https://parlay-api.com/player-props-api#quickstart">props page</a> has the exact players and books you want. One successful page costs 3 credits. It may take several pages, and coverage can differ.</p>
-      <p class="small">This estimate stands alone. It assumes one request per game per pass. Budget separately for retries and other requests. The calculator below is for sport-level props pages. Its CSV and bookmark cover only that schedule.</p>
+      <p class="small">This estimate stands alone. It assumes one request per game per pass. Budget separately for retries and other requests. The calculator below is for sport-level props pages. Its CSV and bookmark cover only that schedule. Daily limits above have a separate download.</p>
     </div>
   </details>
   <div id="controls" hidden>

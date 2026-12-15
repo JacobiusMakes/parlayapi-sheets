@@ -1,0 +1,106 @@
+/* Compare only the selections present on both saved NBA player-points pages. */
+(function (root) {
+  'use strict';
+  const limit = 2000000;
+  const identity = ['canonical_event_id','game_date','home_team','away_team','bookmaker','player','market_key','period'];
+  const text = v => typeof v === 'string' && v.trim().length > 0 &&
+    v.length <= 300 && !/[\p{C}\p{Zl}\p{Zp}]/u.test(v);
+  const requireThat = condition => { if (!condition) throw new Error('Unsupported response'); };
+
+  // Run only after JSON.parse has checked the grammar. Check escaped key aliases too.
+  function uniqueKeys(raw) {
+    const stack = [];
+    for (const token of raw.matchAll(/"(?:[^"\\]|\\.)*"(\s*:)?|[{}]/g)) {
+      if (token[0] === '{') stack.push(new Set());
+      else if (token[0] === '}') stack.pop();
+      else if (token[1]) {
+        const key = JSON.parse(token[0].slice(0, -token[1].length));
+        const names = stack[stack.length - 1];
+        requireThat(!names.has(key));
+        names.add(key);
+      }
+    }
+  }
+  function validDate(day) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(day)) return false;
+    const ms = Date.parse(day+'T00:00:00Z');
+    return Number.isFinite(ms) && new Date(ms).toISOString().slice(0,10) === day;
+  }
+  function parse(raw) {
+    requireThat(typeof raw === 'string' && new TextEncoder().encode(raw).length <= limit);
+    const rows = JSON.parse(raw);
+    requireThat(Array.isArray(rows) && rows.length <= 2000);
+    uniqueKeys(raw);
+    for (const r of rows) {
+      requireThat(r && r.sport_key === 'basketball_nba' && r.market_key === 'player_points' &&
+        ['fanduel','draftkings'].includes(r.bookmaker) && identity.every(k => text(r[k])) &&
+        validDate(r.game_date) && 'over_price' in r && 'under_price' in r);
+    }
+    return rows;
+  }
+  function clock(raw) {
+    if (!text(raw)) return null;
+    const match = /^(\d{4}-\d\d-\d\d)T([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(?:\.(\d{1,6}))?(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.exec(raw);
+    if (!match || !validDate(match[1])) return null;
+    const ms = Date.parse(raw.replace(/\.\d+/, ''));
+    if (!Number.isFinite(ms)) return null;
+    return BigInt(ms)*1000n + BigInt((match[5] || '').padEnd(6,'0'));
+  }
+  function prices(rows) {
+    const counts = new Map(), quotes = new Map();
+    for (const r of rows) {
+      if (r.period !== 'FULL' || typeof r.line !== 'number' || r.line < 0 || r.line > 999 ||
+          !Number.isInteger(r.line * 2)) continue;
+      const key = JSON.stringify([...identity.map(k => r[k]),r.line]);
+      counts.set(key, (counts.get(key) || 0)+1);
+      const tick = clock(r.last_update);
+      if (tick === null || r.is_dfs_flat_payout || r.dfs_normalized || r.is_suspended || r.suspended) continue;
+      for (const side of ['over','under']) {
+        const price = r[side+'_price'], sid = r[side+'_sid'] ?? null;
+        if (!Number.isInteger(price) || Math.abs(price) < 100 || Math.abs(price) > 1e8 ||
+            (sid !== null && !text(sid))) continue;
+        quotes.set(key+side, {key,r,side,tick,price,sid});
+      }
+    }
+    for (const [k,q] of quotes) if (counts.get(q.key) !== 1) quotes.delete(k);
+    return quotes;
+  }
+  function compare(first,second) {
+    const a = prices(parse(first)), b = prices(parse(second)), pairs = [];
+    for (const [k,q] of a) {
+      const next = b.get(k);
+      if (!next || next.sid !== q.sid || next.tick < q.tick ||
+          (next.tick === q.tick && next.price !== q.price)) continue;
+      const r = q.r;
+      pairs.push({day:r.game_date, event:r.canonical_event_id, away:r.away_team, home:r.home_team,
+        book:r.bookmaker, player:r.player, line:r.line, side:q.side,
+        earlier:q.price, later:next.price, changed:q.price !== next.price,
+        reportedFirst:r.last_update, reportedLater:next.r.last_update});
+    }
+    pairs.sort((l,r) => Number(r.changed)-Number(l.changed));
+    return {pairs, changed:pairs.filter(p=>p.changed).length, firstAvailable:a.size, laterAvailable:b.size};
+  }
+  function field(v) {
+    if (typeof v === 'number') return String(v);
+    let str = String(v);
+    if (/^[\s\p{C}]*[+=@\-＝＋－＠]/u.test(str)) str = "'"+str;
+    return '"'+str.replace(/"/g,'""')+'"';
+  }
+  function csv(result,demo) {
+    requireThat(result.pairs.length > 0);
+    const header = 'source,game_date,event_id,away,home,book,player,market,period,line,side,earlier_american,later_american,price_status,earlier_last_update,later_last_update';
+    return [header,...result.pairs.map(p=>[demo?'fictional example':'saved pages',p.day,p.event,p.away,p.home,p.book,
+      p.player,'player_points','FULL',p.line,p.side,p.earlier,p.later,p.changed?'different':'same',
+      p.reportedFirst,p.reportedLater].map(field).join(','))].join('\r\n')+'\r\n';
+  }
+  function example() {
+    const row = {sport_key:'basketball_nba',canonical_event_id:'sample',game_date:'2026-12-18',
+      home_team:'Stars',away_team:'Moons',player:'Ari Vale',bookmaker:'fanduel',market_key:'player_points',
+      period:'FULL',last_update:'2026-12-17T15:00:00Z',line:22.5,over_price:-105,under_price:-115,over_sid:'example-A'};
+    const later = {...row,over_price:-120,last_update:'2026-12-18T16:00:00Z'};
+    return [[row],[later,{...later,line:23.5,over_sid:'example-B',over_price:110}]].map(x=>JSON.stringify(x));
+  }
+  const api = Object.freeze({compare,example,csv,limit});
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.PropPairs = api;
+})(globalThis);

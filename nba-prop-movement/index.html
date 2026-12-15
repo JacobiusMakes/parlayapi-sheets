@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Compare NBA player prop odds and export price changes | ParlayAPI</title>
+  <meta name="description" content="Compare two saved NBA player points pages from DraftKings or FanDuel. Match the same player, line and side, then export a CSV for Excel or Google Sheets.">
+  <link rel="canonical" href="https://jacobiusmakes.github.io/parlayapi-sheets/nba-prop-movement/">
+  <link rel="stylesheet" href="compare.css">
+  <script defer src="match.js"></script>
+  <script defer src="compare.js"></script>
+</head>
+<body>
+<main>
+  <header><a href="../" class="brand">Parlay<span>API</span> <small>/ Sheets</small></a>
+    <a class="cta" id="signup" href="https://parlay-api.com/signup?utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=nba_props_compare&amp;utm_content=two_snapshots">Get a free key</a></header>
+  <div class="hero">
+    <div>
+      <p class="eyebrow">NBA · Player points</p>
+      <h1>Did the price move on the same line?</h1>
+      <p>Compare two saved player props pages. See which prices changed and take the results into Google Sheets or Excel.</p>
+      <div class="row"><button id="instant" class="cta dark" hidden>Try the example ↓</button><a href="#compare">Compare files</a></div>
+    </div>
+    <section class="ticket" aria-label="Fictional price example">
+      <div class="row"><b>Fictional example</b><span>FanDuel</span></div>
+      <h2>Ari Vale · Over 22.5</h2>
+      <div class="price"><span>−105</span> <span aria-label="became">→</span> <strong>−120</strong></div>
+      <p>The Over got more expensive. Winning $100 in profit would take $120 at the second price, up from $105.</p>
+      <p class="foot">The new Over 23.5 is a different bet. It stays out of this comparison.</p>
+    </section>
+  </div>
+  <section class="work" id="compare">
+    <h2>Compare two snapshots</h2>
+    <p>Choose two ungrouped ParlayAPI JSON response bodies with American odds. Files stay in this tab. No API call or login here. Keep keys and headers out of your files.</p>
+    <a href="#start">How to get two snapshots</a>
+    <p id="boot">Enable JavaScript and load this page fully to compare files. The example above also works as a reading guide.</p>
+    <div id="app" hidden>
+      <div class="row actions">
+        <button id="demo">Try the example</button>
+        <button id="clear" class="plain">Clear</button>
+      </div>
+      <div class="inputs">
+        <label>1 · Earlier page<input type="file" id="first" accept=".json,application/json"></label>
+        <label>2 · Later page<input type="file" id="second" accept=".json,application/json"></label>
+      </div>
+      <p id="message" role="status" aria-live="polite">Start with the example or select both files. Maximum 2 MB per file.</p>
+      <div id="output" hidden>
+        <div class="row results"><h3 id="label" tabindex="-1"></h3><button id="export">Download CSV</button></div>
+        <div id="cards"></div>
+        <p id="hint"></p>
+      </div>
+    </div>
+  </section>
+  <section id="start">
+    <p class="eyebrow">From your first check to your next</p>
+    <h2>Get two snapshots of one game</h2>
+    <ol>
+      <li><b>Check coverage first.</b> Use your key privately with the <a href="https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/nba-player-points#2-check-the-market-once">zero-credit coverage check</a>. A book count alone cannot confirm a specific player or price.</li>
+      <li><b>Save the first page.</b> Pick a future game and use the <a href="https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/nba-player-points#optional-paid-steps-for-a-future-game">Python save commands</a> with one book. Verify that your player, line and side have a price before spending more. The commands use 3 credits per billable page, even if empty.</li>
+      <li><b>Before tipoff, come back to this page.</b> Check your balance and save one more page with the same filters. Two billable pages cost 6 credits. Choose both files above to compare. If a selection is missing, leave it unknown and check your filters before another call.</li>
+    </ol>
+    <a href="../nba-props-budget/">Estimate a longer schedule →</a>
+  </section>
+  <details>
+    <summary>What counts as the same price selection?</summary>
+    <p>We compare full-game NBA player points for FanDuel and DraftKings. Game ID, date, teams, book, exact player name, market, period, line and side must match. If either side has a selection ID, the other file must have the same ID. Without one, check for players who share a name.</p>
+    <p>We skip ambiguous duplicate lines, suspended or flat-payout rows, unusable prices and inconsistent timestamps. A later observation with the same timestamp and price can match. Two matching prices say nothing about the interval between them.</p>
+    <p>The CSV contains only comparable sides. The reported update times come from the two rows. Each page may be partial. An unmatched line alone cannot show whether a sportsbook removed it.</p>
+  </details>
+  <footer><a href="../">More spreadsheet tools</a><a href="https://github.com/JacobiusMakes/parlayapi-sheets/tree/main/nba-prop-movement">Source code</a></footer>
+</main>
+</body></html>

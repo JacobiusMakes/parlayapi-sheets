@@ -71,3 +71,31 @@ footer {border-top:1px solid #bdc8bd;border-bottom:0;margin-top:40px}
  .ruler {margin-top:14px}
  .details {margin-bottom:16px}
 }
+
+#event-odds {background:#eef1e8;border:1px solid #bacbbb;border-radius:14px;margin:0 0 28px}
+#event-odds summary {padding:16px 18px;font-weight:750;color:#094f40;cursor:pointer}
+#event-odds[open] summary {border-bottom:1px solid #bacbbb}
+.event-body {padding:clamp(14px,2.5vw,26px);overflow-wrap:anywhere}
+.event-body h2 {margin:6px 0 12px}
+.event-body p {max-width:78ch}
+.event-body p+p,.event-body #event-tool {margin-top:16px}
+.event-body #event-tool {margin-bottom:22px}
+#event-receipt:not([hidden]) {display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:#08382f;color:#f8fff6;padding:20px;border-radius:10px}
+#event-receipt span {display:block;font-size:.85rem}
+#event-receipt strong {display:block;font-size:clamp(1.65rem,2.8vw,2.5rem);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+#event-receipt p {grid-column:1/-1;margin:0}
+#event-detail {border-top:1px solid #467569;padding-top:10px}
+#event-risk {color:#bcff8d;font-weight:750}
+#event-risk.too-much {color:#ffcb94}
+#event-error {color:#842407}
+#event-option {margin-top:14px}
+#event-tool button {margin:12px 4px 0 0;max-width:100%}
+#event-reset {background:transparent;color:#165a48;border:1px solid #719d8b}
+#event-tool button:disabled {opacity:.65}
+@media(max-width:740px){
+ #event-receipt:not([hidden]) {display:block;padding:14px}
+ #event-receipt div {display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:8px}
+ #event-receipt strong {font-size:1.17rem;text-align:right}
+ #event-risk {padding-top:8px}
+ #event-tool button {width:100%;margin-right:0}
+}

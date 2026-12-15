@@ -57,3 +57,34 @@ for (const hours of [1,2,3,4,5,6]) {
   }
 }
 console.log(trials + ' workload cases passed, both CSV exports checked.');
+
+const { eventCost } = require('../nba-props-budget/plan');
+const singleGame = {balance:1000, games:8, markets:4, regions:2, passes:16};
+assert.deepEqual(eventCost(singleGame), {perGame:8, lap:64, total:1024, fit:15, left:-24, single:128});
+let eventCases = 0;
+for (const balance of [0, 1, 63, 64, 65, 1000, 10000000]) {
+  for (const games of [1, 8, 1000]) {
+    for (const markets of [1, 4, 100]) {
+      for (const regions of [1, 2, 50]) {
+        for (const passes of [1, 16, 10000]) {
+          const cost = eventCost({balance, games, markets, regions, passes});
+          assert.equal(cost.lap, games * markets * regions);
+          assert.equal(cost.total, cost.lap * passes);
+          assert.equal(cost.left, balance - cost.total);
+          assert.equal(cost.single, games * passes);
+          assert.equal(cost.perGame, markets * regions);
+          assert.ok(cost.lap * cost.fit <= balance && cost.lap * (cost.fit + 1) > balance);
+          assert.ok(Number.isSafeInteger(cost.total));
+          eventCases++;
+        }
+      }
+    }
+  }
+}
+for (const field of Object.keys(singleGame)) {
+  for (const bad of [null, undefined, NaN, true, 1.1, -1, '1', Infinity, 10000001]) {
+    assert.throws(() => eventCost({...singleGame, [field]:bad}), RangeError);
+  }
+  if (field !== 'balance') assert.throws(() => eventCost({...singleGame, [field]:0}), RangeError);
+}
+console.log(eventCases + ' single-event budgets passed');

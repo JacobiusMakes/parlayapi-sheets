@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>NBA player props API credit calculator for Google Sheets | ParlayAPI</title>
-  <meta name="description" content="How often can you check NBA player points on 1,000 credits? Compare two polling schedules, fit one to your budget and download the CSV for Google Sheets or Excel.">
+  <title>NBA props and event odds API credit calculator | ParlayAPI</title>
+  <meta name="description" content="Check how many credits your odds API requests use per game or per props page. Compare two polling schedules, fit one to your budget and download the CSV for Google Sheets or Excel.">
   <link rel="canonical" href="https://jacobiusmakes.github.io/parlayapi-sheets/nba-props-budget/">
   <link rel="stylesheet" href="plan.css">
   <script src="plan.js" defer></script>
@@ -20,9 +20,41 @@
     </div>
     <p>Check one NBA player points page every five minutes for three hours on ten nights and you’ll use <strong>1,080 credits</strong>. Shift checks toward tipoff and you’ll use <strong>780</strong> in the example below.</p>
   </div>
+  <details id="event-odds">
+    <summary>One odds request per game? Check that cost first.</summary>
+    <div class="event-body">
+      <p class="label">Single-event odds · before you run a loop</p>
+      <h2>Can you check eight games 16 times?</h2>
+      <p>Check eight games separately with four billable markets in two regions. One pass costs <strong>64 credits</strong>. At 16 passes you’d need <strong>1,024</strong>. With 1,000 left, stop after 15 full passes. If you only need one market in one region, all 16 passes cost 128.</p>
+      <div id="event-tool" hidden>
+        <fieldset>
+          <legend>Price your run</legend>
+          <label>Credits left<input type="number" step="1" inputmode="numeric" min="0" max="10000000" value="1000" id="event-balance"></label>
+          <label>Games<input type="number" step="1" inputmode="numeric" min="1" max="1000" value="8" id="event-games"></label>
+          <label>Billable markets<input type="number" step="1" inputmode="numeric" min="1" max="100" value="4" id="event-markets"></label>
+          <label>Regions<input type="number" step="1" inputmode="numeric" min="1" max="50" value="2" id="event-regions"></label>
+          <label>Passes<input type="number" step="1" inputmode="numeric" min="1" max="10000" value="16" id="event-passes"></label>
+        </fieldset>
+        <p id="event-error" role="alert" hidden></p>
+        <div id="event-receipt" role="status" aria-live="polite" aria-atomic="true">
+          <div><span>Planned credits</span><strong id="event-total"></strong></div>
+          <div><span>One full pass</span><strong id="event-lap"></strong></div>
+          <div><span>Full passes you can afford</span><strong id="event-fit"></strong></div>
+          <p id="event-detail"></p>
+          <p id="event-risk"></p>
+        </div>
+        <p id="event-option"></p>
+        <button id="event-cut" type="button">Try one market and one region</button>
+        <button id="event-reset" type="button">Restore example</button>
+      </div>
+      <p><strong>Try a single request first.</strong> For <code>/v1/sports/{sport_key}/events/{event_id}/odds</code>, multiply billable market entries by requested regions. When available, <code>x-markets-served</code> lists the market entries that count. Selecting bookmakers changes the book filter. The region count still affects this price. Empty results can cost credits. Check <code>x-requests-last</code> and <code>x-requests-remaining</code> before another pass.</p>
+      <p>If all you need is NBA player points across several games, check whether a sport-level <a href="https://parlay-api.com/player-props-api#quickstart">props page</a> has the exact players and books you want. One successful page costs 3 credits. It may take several pages, and coverage can differ.</p>
+      <p class="small">This estimate stands alone. It assumes one request per game per pass. Budget separately for retries and other requests. The calculator below is for sport-level props pages. Its CSV and bookmark cover only that schedule.</p>
+    </div>
+  </details>
   <div id="controls" hidden>
     <fieldset>
-      <legend>Plan the rest of your billing period</legend>
+      <legend>Plan sport-level props pages for the rest of your billing period</legend>
       <label>Credits available<input type="number" id="credits" min="0" max="10000000" step="1" value="1000" inputmode="numeric"></label>
       <label>Game nights<input type="number" id="nights" min="1" max="31" step="1" value="10" inputmode="numeric"></label>
       <label>Hours per night<input type="number" id="hours" min="1" max="6" step="1" value="3" inputmode="numeric"></label>
@@ -63,7 +95,7 @@
       <p id="save-note" role="status"></p>
     </div>
   </div>
-  <p id="fallback">The interactive calculator needs JavaScript. For the example above, 11 early checks and 15 late checks cost 78 credits per night. That leaves 220 of 1,000 credits after ten nights.</p>
+  <p id="fallback">Interactive estimates need JavaScript. For the example above, 11 early checks and 15 late checks cost 78 credits per night. That leaves 220 of 1,000 credits after ten nights.</p>
   <section class="next">
     <div>
       <h2>Check coverage before spending credits</h2>
@@ -78,7 +110,7 @@
     <p>Use one window per night. For separate games, filters or retries, allow for those requests before entering your available credits. The free plan includes 1,000 credits per month. Check <a href="https://parlay-api.com/pricing">current plans</a> and <a href="https://parlay-api.com/docs#credits">request costs</a> before running your project.</p>
     <h2>Before the next game</h2>
     <p>With JavaScript on, bookmark your plan link. Come back with your actual remaining credits and nights. Compare your first night’s usage with the estimate. If you fetched extra pages, change the page count before the next run.</p>
-    <p>This calculator works in your browser. It never asks for a key or contacts your account. Anyone you share a plan link with can see the five numbers.</p>
+    <p>This calculator works in your browser. It never asks for a key or contacts your account. Anyone you share a plan link with can see the five props schedule settings. The event odds fields stay on this page.</p>
   </section>
   <footer><a href="../">ParlayAPI for Google Sheets</a><a href="https://github.com/JacobiusMakes/parlayapi-sheets">View source</a></footer>
 </main>

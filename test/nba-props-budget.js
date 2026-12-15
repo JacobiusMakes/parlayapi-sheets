@@ -1,0 +1,59 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { estimate, csv } = require('../nba-props-budget/plan');
+const defaults = { credits: 1000, nights: 10, hours: 3, pages: 1, gap: 5 };
+const sample = estimate(defaults);
+assert.equal(sample.even.total, 1080);
+assert.equal(sample.even.balance, -80);
+assert.equal(sample.late.total, 780);
+assert.equal(sample.late.balance, 220);
+assert.equal(sample.fit, 6);
+assert.equal(estimate({...defaults, gap: sample.fit}).even.total, 900);
+assert.deepEqual(sample.late.offsets.slice(-16), [30,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1]);
+assert.equal(estimate({...defaults, credits: 0}).fit, null);
+assert.equal(estimate({...defaults, pages: 2}).late.total, 1560);
+assert.equal(estimate({...defaults, hours: 6, nights: 1, gap: 1}).even.total, 1080);
+assert.equal(estimate({...defaults, hours: 1, gap: 7}).even.offsets.at(-1), 4);
+for (const [name,invalid] of Object.entries({
+  nights:[0,32], hours:[0,7], pages:[0,101], gap:[0,361], credits:[-1,10000001]
+})) {
+  for (const v of [...invalid,1.4,NaN,Infinity,null,true,'1','',undefined]) {
+    assert.throws(() => estimate({...defaults,[name]:v}),RangeError);
+  }
+}
+assert.throws(() => csv(defaults,'=OTHER()'),RangeError);
+let trials = 0;
+for (const hours of [1,2,3,4,5,6]) {
+  for (const pages of [1,2,3,100]) {
+    for (const nights of [1,10,31]) {
+      const min = pages * nights * 3;
+      for (const credits of [0,min-1,min,min+1,1000,10000000]) {
+        const opts = {...defaults, hours, pages, nights, credits};
+        const p = estimate(opts);
+        if (credits < min) assert.equal(p.fit,null);
+        else {
+          assert.ok(p.fit>=1 && p.fit<=360);
+          assert.ok(estimate({...opts, gap:p.fit}).even.balance>=0);
+          if (p.fit>1) assert.ok(estimate({...opts, gap:p.fit-1}).even.balance<0);
+        }
+        for (const mode of ['even','late']) {
+          const plan = p[mode];
+          const checks = mode==='even' ? Math.ceil(hours*60/opts.gap) : (hours*4-1)+15;
+          assert.equal(plan.offsets.length,checks);
+          assert.equal(plan.total,checks*min);
+          assert.equal(plan.balance,credits-plan.total);
+          assert.equal(plan.offsets[0],hours*60);
+          assert.ok(plan.offsets.every((n,i,a) => n>0 && (!i || n<a[i-1])));
+          const lines = csv(opts, mode).trimEnd().split('\r\n');
+          assert.equal(lines.length,checks+1);
+          assert.equal(lines[0].split(',').length,8);
+          for (const [i,line] of lines.slice(1).entries()) {
+            assert.deepEqual(line.split(','),[mode,i+1,plan.offsets[i],pages,pages*3,(i+1)*pages*3,'',''].map(String));
+          }
+        }
+        trials++;
+      }
+    }
+  }
+}
+console.log(trials + ' workload cases passed, both CSV exports checked.');

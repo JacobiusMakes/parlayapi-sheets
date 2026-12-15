@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>NBA player props API credit calculator for Google Sheets | ParlayAPI</title>
+  <meta name="description" content="How often can you check NBA player points on 1,000 credits? Compare two polling schedules, fit one to your budget and download the CSV for Google Sheets or Excel.">
+  <link rel="canonical" href="https://jacobiusmakes.github.io/parlayapi-sheets/nba-props-budget/">
+  <link rel="stylesheet" href="plan.css">
+  <script src="plan.js" defer></script>
+</head>
+<body>
+<main>
+  <header><a href="../">Parlay<span>API</span> <small>/ Sheets</small></a><a class="top-key" href="https://parlay-api.com/signup?utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=nba_props_budget&amp;utm_content=pregame_checks">Get a free key ↗</a></header>
+  <div class="lead">
+    <div>
+      <p class="label">NBA player props API calculator</p>
+      <h1>More checks<br>near tipoff.</h1>
+    </div>
+    <p>Check one NBA player points page every five minutes for three hours on ten nights and you’ll use <strong>1,080 credits</strong>. Shift checks toward tipoff and you’ll use <strong>780</strong> in the example below.</p>
+  </div>
+  <div id="controls" hidden>
+    <fieldset>
+      <legend>Plan the rest of your billing period</legend>
+      <label>Credits available<input type="number" id="credits" min="0" max="10000000" step="1" value="1000" inputmode="numeric"></label>
+      <label>Game nights<input type="number" id="nights" min="1" max="31" step="1" value="10" inputmode="numeric"></label>
+      <label>Hours per night<input type="number" id="hours" min="1" max="6" step="1" value="3" inputmode="numeric"></label>
+      <label>Pages per check<input type="number" id="pages" min="1" max="100" step="1" value="1" inputmode="numeric"></label>
+      <label>Even interval (min)<input type="number" id="gap" min="1" max="360" step="1" value="5" inputmode="numeric"></label>
+    </fieldset>
+    <p id="error" role="alert" hidden></p>
+    <div id="out">
+      <div class="plans">
+        <article id="even">
+          <h2>Even spacing</h2>
+          <p class="desc"></p>
+          <p class="total"></p>
+          <p class="balance"></p>
+          <div class="ruler" aria-hidden="true"></div>
+          <p class="details"></p>
+          <button type="button" class="download">Download even schedule <span>CSV ↓</span></button>
+        </article>
+        <article id="late">
+          <h2>Closer to tipoff</h2>
+          <p class="desc">Every 15 minutes, then every minute in the final 15.</p>
+          <p class="total"></p>
+          <p class="balance"></p>
+          <div class="ruler" aria-hidden="true"></div>
+          <p class="details"></p>
+          <button type="button" class="download">Download late schedule <span>CSV ↓</span></button>
+        </article>
+      </div>
+      <div class="adjust">
+        <p id="fit-note" role="status"></p>
+        <button id="fit" type="button">Use this gap</button>
+      </div>
+      <p class="small">Each tick is one scheduled check. The CSV lists one night in minutes before tipoff, with two blank columns for your actual usage. Open it in Google Sheets or Excel. Nothing runs automatically.</p>
+      <div class="links">
+        <a id="bookmark">Link to this plan</a>
+        <button id="reset" type="button">Reset example</button>
+      </div>
+      <p id="save-note" role="status"></p>
+    </div>
+  </div>
+  <p id="fallback">The interactive calculator needs JavaScript. For the example above, 11 early checks and 15 late checks cost 78 credits per night. That leaves 220 of 1,000 credits after ten nights.</p>
+  <section class="next">
+    <div>
+      <h2>Check coverage before spending credits</h2>
+      <p>Use your key privately to check for NBA player points. The coverage request costs zero credits. It reports recent counts. Confirm the player, line and price separately before building around a particular market.</p>
+      <a href="https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/nba-player-points">Run the one-request Python example →</a>
+    </div>
+    <a class="cta" id="signup" href="https://parlay-api.com/signup?utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=nba_props_budget&amp;utm_content=pregame_checks">Get a free API key →</a>
+  </section>
+  <section class="how">
+    <h2>How many API calls will this use?</h2>
+    <p>Count one check at the start of your window and stop before tipoff. Multiply checks by pages per check and game nights. Each billable NBA <code>/props</code> page in this estimate costs <strong>3 credits</strong>. A second page doubles the estimate. Check frequency cannot guarantee a new quote.</p>
+    <p>Use one window per night. For separate games, filters or retries, allow for those requests before entering your available credits. The free plan includes 1,000 credits per month. Check <a href="https://parlay-api.com/pricing">current plans</a> and <a href="https://parlay-api.com/docs#credits">request costs</a> before running your project.</p>
+    <h2>Before the next game</h2>
+    <p>With JavaScript on, bookmark your plan link. Come back with your actual remaining credits and nights. Compare your first night’s usage with the estimate. If you fetched extra pages, change the page count before the next run.</p>
+    <p>This calculator works in your browser. It never asks for a key or contacts your account. Anyone you share a plan link with can see the five numbers.</p>
+  </section>
+  <footer><a href="../">ParlayAPI for Google Sheets</a><a href="https://github.com/JacobiusMakes/parlayapi-sheets">View source</a></footer>
+</main>
+</body>
+</html>

@@ -186,6 +186,38 @@
     return {minutes, perCheck, fit, even: schedule(false), late: schedule(true)};
   }
 
+  // Monthly US list rates checked against ParlayAPI pricing on 2026-12-15.
+  // A comparison for a full allowance, independent of the current balance.
+  const monthlyTiers = [
+    ['Free', 1000, 0], ['Starter', 20000, 5], ['Pro', 100000, 20],
+    ['Business', 1000000, 40], ['Enterprise', 5000000, 100], ['Scale', 50000000, 200]
+  ];
+  function monthly(credits, mode, referrer) {
+    if (!Number.isSafeInteger(credits) || credits < 1 || !['even', 'late'].includes(mode)) {
+      throw new RangeError('Invalid monthly estimate');
+    }
+    const level = monthlyTiers.find(row => row[1] >= credits);
+    if (!level) return null;
+    const [name, allowance, usd] = level;
+    const result = {name, allowance, usd, spare: allowance - credits, url: null};
+    if (!usd) return result;
+    let source = '';
+    try {
+      const u = new URL(referrer);
+      if (u.origin === 'https://www.google.com' && u.protocol === 'https:' &&
+          !u.username && !u.password && (u.pathname === '/' || u.pathname === '/search')) {
+        source = 'gref_';
+      }
+    } catch { /* A missing referrer keeps the standard schedule label. */ }
+    const tier = name.toLowerCase();
+    result.url = 'https://parlay-api.com/signup?' + new URLSearchParams({
+      tier, billing_interval:'month', utm_source:'github_pages',
+      utm_medium:'spreadsheet_tool', utm_campaign:'nba_props_budget',
+      utm_content:source + mode + '_monthly_' + tier
+    });
+    return result;
+  }
+
   function csv(inputs, mode) {
     if (mode !== 'even' && mode !== 'late') throw new RangeError('Invalid schedule');
     const plan = estimate(inputs);
@@ -199,7 +231,7 @@
   }
 
   if (typeof document === 'undefined') {
-    if (typeof module !== 'undefined') module.exports = {estimate, csv, eventCost, dailyPlan, dailyCsv};
+    if (typeof module !== 'undefined') module.exports = {monthly, estimate, csv, eventCost, dailyPlan, dailyCsv};
     return;
   }
 
@@ -225,6 +257,32 @@
     return errors.length ? null : inputs;
   }
 
+  function showMonth(mode, data, inputs) {
+    const root = byId(mode).querySelector('.month');
+    if (!root || !byId('month-scope')) return;
+    const rate = monthly(data.total, mode, document.referrer);
+    const price = root.querySelector('strong');
+    const detail = root.querySelector('p');
+    const action = root.querySelector('a');
+    action.removeAttribute('href');
+    if (!rate) {
+      price.textContent = 'Above the listed plans';
+      detail.textContent = 'Check pricing for a custom volume.';
+      action.hidden = true;
+      return;
+    }
+    const onePage = data.offsets.length * inputs.nights * perPage;
+    const pages = Math.floor(rate.allowance / onePage);
+    price.textContent = rate.name + ' · $' + rate.usd + '/mo';
+    detail.textContent = fmt(rate.spare) + ' credits left on a fresh allowance. ' +
+      (pages === inputs.pages ? 'One extra page at every check would put you over.' :
+        'Room for ' + fmt(pages - inputs.pages) + ' more ' +
+        (pages - inputs.pages === 1 ? 'page' : 'pages') + ' per check.');
+    action.href = rate.url || '#coverage';
+    action.textContent = rate.url ? 'See ' + rate.name + ' signup →' : 'How to check coverage →';
+    action.hidden = false;
+  }
+
   function paint(mode, plan, inputs) {
     const data = plan[mode];
     const root = byId(mode);
@@ -241,7 +299,7 @@
     const balance = select('.balance');
     balance.classList.toggle('over', data.balance < 0);
     balance.textContent = data.balance === 0 ? 'Exactly on budget' :
-      fmt(Math.abs(data.balance)) + (data.balance < 0 ? ' over budget' : ' left');
+      fmt(Math.abs(data.balance)) + (data.balance < 0 ? ' over current balance' : ' left on current balance');
     const n = data.offsets.length;
     select('.details').textContent = n + (n === 1 ? ' check' : ' checks') +
       ' × ' + fmt(plan.perCheck) + ' credits = ' + fmt(data.nightly) + ' per night';
@@ -257,16 +315,38 @@
     ).join(' '));
     chart.appendChild(bars);
     select('.ruler').replaceChildren(chart);
+    showMonth(mode, data, inputs);
   }
 
   function render() {
     const inputs = read();
     byId('save-note').textContent = '';
     byId('bookmark').removeAttribute('href');
-    if (!inputs) return;
+    if (!inputs) {
+      document.querySelectorAll('.month a').forEach(a => {
+        a.removeAttribute('href');
+        a.hidden = true;
+      });
+      return;
+    }
     const plan = estimate(inputs);
     paint('even', plan, inputs);
     paint('late', plan, inputs);
+    const banner = byId('month-check');
+    if (banner) {
+      const a = monthly(plan.even.total, 'even', '');
+      const b = monthly(plan.late.total, 'late', '');
+      banner.hidden = !(a && b);
+      if (a && b) {
+        byId('even-rate').textContent = '$' + a.usd + '/mo';
+        byId('late-rate').textContent = '$' + b.usd + '/mo';
+        const diff = Math.abs(a.usd - b.usd);
+        const label = a.usd < b.usd ? 'Even spacing' : 'Closer to tipoff';
+        byId('month-diff').textContent = !diff
+          ? 'Both schedules fit ' + a.name + '. Choose when to check based on the moves you need to see.'
+          : label + ' costs $' + diff + ' less per month. Compare the gaps between checks below.';
+      }
+    }
     const note = byId('fit-note');
     const button = byId('fit');
     button.hidden = !plan.fit || plan.fit === inputs.gap;
@@ -330,11 +410,25 @@
     });
   }
   window.addEventListener('hashchange', () => {
+    if (location.hash === '#coverage') return;
     if (location.hash === '#event-odds' && byId('event-odds')) { byId('event-odds').open = true; return; }
     load();
   });
   load();
   byId('controls').hidden = false;
+  const volume = byId('volume-example');
+  if (volume) {
+    volume.hidden = false;
+    volume.addEventListener('click', e => {
+      if (e.button || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      e.preventDefault();
+      if (location.hash !== volume.hash) history.pushState(null, '', volume.hash);
+      load();
+      const summary = byId('month-check');
+      summary.focus({preventScroll: true});
+      summary.scrollIntoView({block:'start'});
+    });
+  }
   byId('fallback').hidden = true;
   eventCalculator();
 })();

@@ -1,0 +1,73 @@
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0;background:#fcfbf5;color:#122e28;font:17px/1.52 system-ui,sans-serif}
+main {max-width:1080px;margin:auto;padding:0 clamp(16px,4vw,48px)}
+a {color:#065841;text-underline-offset:.2em}
+a,button {font-weight:650}
+a:hover,button:hover {text-decoration:underline}
+:focus-visible {outline:3px solid #dc6515;outline-offset:4px}
+header,footer,.adjust,.links,.next {display:flex;justify-content:space-between;align-items:center;gap:16px}
+header,footer {padding:22px 0;border-bottom:1px solid #bdc8bd;font-size:.88rem}
+header a {text-decoration:none;font-size:1.23rem;font-weight:850;color:inherit;letter-spacing:-.05em}
+header a span {color:#087651}
+.top-key {font-size:.92rem;letter-spacing:0;font-weight:700;color:#065841;padding:8px 0}
+small {font-size:1rem;letter-spacing:0;font-weight:500}
+.label {font:700 .76rem/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.083em;color:#236751}
+.lead,.plans {display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.lead {margin:35px 0;align-items:center}
+h1,h2,p {margin:0}
+h1,h2 {text-wrap:balance}
+h1 {font:700 clamp(2.6rem,5.5vw,4.2rem)/.97 Georgia,serif;letter-spacing:-.055em;margin-top:12px}
+h2 {font:700 1.62rem/1.14 Georgia,serif;letter-spacing:-.025em}
+.lead>p {max-width:42ch;justify-self:end;font-size:1.08rem}
+fieldset {min-width:0;display:grid;gap:14px;grid-template-columns:repeat(5,minmax(0,1fr));border:none;padding:0;margin:0 0 22px}
+legend {font-weight:750;padding:0 0 10px}
+label {display:flex;flex-direction:column;justify-content:flex-end;gap:6px;font-size:.83rem;font-weight:650}
+input,button,.cta {border-radius:7px;font:inherit;line-height:1.25;padding:11px 12px;min-height:45px}
+input {min-width:0;width:100%;background:white;color:#162f27;font-size:1.1rem;border:1px solid #909d8e}
+input[aria-invalid=true] {border-color:#ab2f0e}
+#error {color:#942b11;margin-bottom:1rem}
+article {min-width:0;display:flex;flex-direction:column;color:#142c29;padding:clamp(16px,2.5vw,26px);border-radius:14px;background:#eceee4}
+#late {background:#093a32;color:#f7fff4}
+.desc {font-size:.93rem;min-height:3.25em;margin-top:6px}
+.total {font:750 clamp(1.8rem,4.5vw,3.3rem)/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.055em;overflow-wrap:anywhere;margin-top:10px}
+.total small {margin-left:.4em;font-size:1rem}
+.balance {font-weight:700;color:#125939}
+.balance.over {color:#9e340a}
+#late .balance {color:#aef792}
+#late .over {color:#ffb990}
+.ruler {margin:20px 0 12px;border-bottom:1px solid currentColor}
+svg {display:block;width:100%;height:34px}
+.details,.small,#save-note,footer {font-size:.88rem}
+.details {margin-bottom:20px}
+button,.cta {background:#103f34;color:#fff;border:none;cursor:pointer;font-size:.93rem;font-weight:700}
+.download {width:100%;margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}
+.download span {white-space:nowrap;font-size:.8rem}
+#late .download {color:#08362e;background:#b8f68d}
+.adjust {margin:20px 0 10px;font-weight:600}
+#fit {flex:none}
+.small,#save-note {color:#4d655c}
+.links {margin-top:16px;justify-content:flex-start;font-size:.93rem}
+#reset {background:transparent;color:#155846}
+.next {margin:24px 0 34px;padding:24px;border-radius:12px;background:#def0dc}
+.next p,.how p {margin:12px 0}
+.next p {max-width:58ch}
+.cta {flex:none;text-decoration:none;padding:15px 18px}
+.how {max-width:72ch}
+.how h2 {margin-top:28px}
+footer {border-top:1px solid #bdc8bd;border-bottom:0;margin-top:40px}
+@media(max-width:740px) {
+ .lead,.plans {grid-template-columns:1fr;gap:15px}
+ .lead {margin:24px 0}
+ .lead>p {justify-self:start;max-width:none;font-size:1rem}
+ fieldset {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+ label:last-child {grid-column:1/-1}
+ header a {font-size:1.07rem}
+ header .top-key {font-size:.81rem}
+ header {padding:14px 0}
+ .adjust,.next {align-items:start;flex-direction:column}
+ .next {padding:18px}
+ .desc {min-height:0}
+ .ruler {margin-top:14px}
+ .details {margin-bottom:16px}
+}

@@ -2,6 +2,8 @@
 
 [Fetch an NBA preview and download the CSV](https://jacobiusmakes.github.io/parlayapi-sheets/) to inspect the prices before installing anything. Each row identifies a game, a bookmaker and a team outcome. The sample contains up to five events per request.
 
+**How often can I check NBA player props on the free plan?** [Compare two schedules and export a game-night CSV](https://jacobiusmakes.github.io/parlayapi-sheets/nba-props-budget/). Budget for ten nights, then enter your remaining credits before the next game. The calculator runs locally without a key. It does not fetch props or run a timer.
+
 For a first import without installing Apps Script, [open the two-row spreadsheet exercise](https://jacobiusmakes.github.io/parlayapi-sheets/#practice-import). Its fixed CSV lets you check that the fictional Comets price lands in F2 (105) and the Owls price in F3 (-118).
 
 To put the public NBA preview directly in a Google Sheet, [install the kit](#install-about-2-minutes) and enter this in an empty cell:

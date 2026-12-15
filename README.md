@@ -2,7 +2,7 @@
 
 [Fetch an NBA preview and download the CSV](https://jacobiusmakes.github.io/parlayapi-sheets/) to inspect the prices before installing anything. Each row identifies a game, a bookmaker and a team outcome. The sample contains up to five events per request.
 
-**Checking odds one game at a time?** [Calculate the cost of a single-event odds loop](https://jacobiusmakes.github.io/parlayapi-sheets/nba-props-budget/#event-odds). Eight games, four billable markets and two regions cost 64 credits per pass. Try the same games with one market and one region before you run a loop.
+**Checking odds one game at a time?** [Calculate the cost of a single-event odds loop](https://jacobiusmakes.github.io/parlayapi-sheets/nba-props-budget/#event-odds). Eight games, four billable markets and two regions cost 64 credits per pass. With 1,000 credits and seven active days, two full passes a day cost 896 in total. Download the daily limits CSV to see what should remain after each day. These are planning figures. Your client must enforce the stop.
 
 **How often can I check NBA player props on the free plan?** [Compare two schedules and export a game-night CSV](https://jacobiusmakes.github.io/parlayapi-sheets/nba-props-budget/). Budget for ten nights, then enter your remaining credits before the next game. The calculator runs locally without a key. It does not fetch props or run a timer.
 

@@ -50,3 +50,20 @@ td:nth-child(6) { font-weight: 700; font-variant-numeric: tabular-nums; }
 pre { display: inline-block; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; margin: .25rem 0; padding: .55rem 1rem; background: #e9eee4; font-size: 1rem; }
 footer { margin-top: 2rem; border-top: 1px solid #8a9c93; }
 :focus-visible { outline: 3px solid #bd541c; outline-offset: 2px; }
+#exports {margin-top:12px}
+#feedback:empty {display:none}
+#feedback {font-weight:650;color:#174b3d}
+#schedule {background:#e8f2e8;border-left:4px solid #155846;padding:1.1rem;margin-top:1rem}
+#schedule h2 {margin-top:0}
+#schedule p:last-child {margin-bottom:0;font-size:.94rem}
+#schedule a {font-weight:650}
+#notes summary {color:#125948;cursor:pointer;text-decoration:underline}
+.sheet.grid th,.sheet.grid td {font-variant-numeric:tabular-nums;text-align:right}
+.sheet.grid :is(th,td):first-child {text-align:left;background:#e9f3ec;font-weight:700}
+.sheet.grid td:nth-child(6) {font-weight:normal}
+.sheet.grid tr:nth-child(even) {background:#f6f9f5}
+.sheet.grid th[colspan] {font-size:.8rem;white-space:normal;overflow-wrap:anywhere;color:#365d54;background:#eff3ee}
+.sheet.grid :is(th,td):first-child:not([colspan]) {position:sticky;left:0;min-width:7.5rem;max-width:9.25rem;white-space:normal;overflow-wrap:anywhere}
+.sheet.grid th:not([colspan]) {position:sticky;top:0;z-index:1}
+.sheet.grid thead th:first-child {z-index:2}
+.sheet.grid td:not(:first-child) {min-width:4.25rem}

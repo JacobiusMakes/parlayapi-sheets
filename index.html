@@ -2,26 +2,39 @@
 <html lang="en">
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
- <title>NBA moneyline prices for Google Sheets and Excel · ParlayAPI</title>
- <meta name="description" content="Fetch one public NBA odds sample, inspect its team prices and download a CSV for your spreadsheet.">
+ <title>NBA odds for Google Sheets and Excel by sportsbook · ParlayAPI</title>
+ <meta name="description" content="Compare NBA moneylines with one column per sportsbook. Copy the grid to Google Sheets or Excel, or download prices and market timestamps as CSV. No key required.">
  <link rel="canonical" href="https://jacobiusmakes.github.io/parlayapi-sheets/">
- <link rel="stylesheet" href="preview.css">
- <script defer src="reader-kit.js"></script><script defer src="preview.js"></script>
+ <link rel="stylesheet" href="preview.css?v=grid1">
+ <script defer src="reader-kit.js"></script><script defer src="price-grid.js?v=grid1"></script><script defer src="preview.js?v=grid1"></script>
 </head>
 <body><main>
  <header><a href="https://github.com/JacobiusMakes/parlayapi-sheets">ParlayAPI for Sheets</a><span>Basketball / NBA</span></header>
- <h1>Get NBA prices into your spreadsheet.</h1>
- <p class="intro">Fetch one public sample of up to five NBA games. Each row pairs a team’s moneyline price with its bookmaker and the timestamp that market supplied.</p>
+ <h1>Compare NBA odds in your spreadsheet.</h1>
+ <p class="intro">Get one column per sportsbook. Copy the moneylines into Google Sheets or Excel, or switch to individual prices to see the reported market times. One request covers up to five games. The grid shows games scheduled to start after you fetch. No API key required.</p>
  <p><a href="https://parlay-api.com/v1/try/basketball_nba/odds">View the source JSON</a></p>
- <div class="controls" id="controls" hidden><button id="load" type="button">Fetch NBA preview</button><button id="download" type="button" disabled>Download CSV</button></div>
+ <div class="controls" id="controls" hidden><button id="load" type="button">Fetch NBA preview</button><button id="practice" type="button" hidden>Try two fictional books</button></div>
+ <div class="controls" id="exports" hidden><button id="switch" type="button" hidden>View price rows</button><button id="copy" type="button" hidden>Copy grid</button><button id="download" type="button" disabled>Download CSV</button></div>
  <p role="status" id="status" aria-live="polite">The table shows two fictional rows. Fetch a preview to use current response data.</p>
+ <p id="feedback" role="status" aria-live="polite"></p>
  <div class="sheet" tabindex="0" role="region" aria-label="Preview rows, scroll horizontally for all columns"><table><caption id="caption">Example · fictional teams and prices</caption>
  <thead><tr><th>Event ID</th><th>Away</th><th>Home</th><th>Book key</th><th>Outcome</th><th>American price</th><th>Reported market time</th></tr></thead>
  <tbody id="rows"><tr><td>demo-01</td><td>Comets</td><td>Owls</td><td>north</td><td>Comets</td><td>105</td><td>2030-01-14T18:00:01Z</td></tr><tr><td>demo-01</td><td>Comets</td><td>Owls</td><td>north</td><td>Owls</td><td>-118</td><td>2030-01-14T18:00:01Z</td></tr></tbody>
  </table></div>
- <h2>How often can I check NBA player props?</h2>
+ <section id="notes" hidden>
+ <p>Scroll across the grid to see more books. The export includes event IDs and both teams. Format column A as text to preserve IDs, then paste into A1 of a blank sheet. Each book needs one two-team moneyline with both American prices. A blank means the pair did not qualify. Games and books with no qualifying pairs are omitted.</p>
+ <details><summary>Which prices qualify?</summary>
+ <p>For a public sample, the grid checks the scheduled start against your device clock when you fetch. Each pair needs a reported UTC market time at or before that check. The grid accepts whole American prices from −5000 to −100 and +100 to +5000. It skips duplicate books or markets, repeated teams and explicit restrictions such as suspended quotes. Look at the price rows to check timestamps. A scheduled start cannot confirm game state. Quotes can have different ages. Use the price rows to inspect older games, including those that may already be over.</p></details>
+ </section>
+ <section id="schedule" hidden>
+ <h2>How many refreshes fit your sheet?</h2>
+ <p>For a private NBA tracker, count one US moneyline request per refresh, even with many books. Over 12 hours on each of 20 days, checking every 15 minutes uses 960 credits. Checking every 5 minutes uses 2,880. This assumes one league, no extra requests and a full monthly allowance.</p>
+ <a id="free-project" href="https://parlay-api.com/signup?next=%2Fplayground%3Fsport%3Dbasketball_nba%26markets%3Dh2h%26interval%3D15%26hours%3D12%26days%3D20%26live%3D0%23project&amp;utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=sheets_nba_preview&amp;utm_content=grid_nba_project">Try the 15-minute setup for free</a> · <a id="monthly" href="https://parlay-api.com/signup?tier=starter&amp;billing_interval=month&amp;utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=sheets_nba_preview&amp;utm_content=grid_monthly_starter">Choose Starter monthly for 5-minute checks</a>
+ <p>Check <a href="https://parlay-api.com/pricing">current plan limits and prices</a>. You manage refreshes. Neither link schedules requests. Faster checks can return the same price.</p>
+ </section>
  <h2>Did a player prop change price?</h2>
  <p><a href="nba-prop-movement/">Compare two NBA player points snapshots</a> on the same line, then save the matched prices as a CSV. Try the fictional example without an account.</p>
+ <h2>How often can I check NBA player props?</h2>
  <p>One API request per game? <a href="nba-props-budget/#event-odds">Split your remaining credits across game days</a> before you start a loop. Then <a href="https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/event-budget">use the CSV to cap daily passes in Python</a>.</p>
  <p><a href="nba-props-budget/">Compare two schedules for Google Sheets</a> and export one night of checks. This separate calculator uses a player points example. The preview above only shows game moneylines.</p>
  <p>Polling NBA player props every minute? <a href="nba-props-budget/#plan-100000-24-5-5-1">Compare monthly plans for a five-page refresh</a>. See what it costs to check all afternoon versus speeding up near tipoff.</p>

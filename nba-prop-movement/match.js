@@ -126,7 +126,18 @@
     const later = {...row,over_price:-120,last_update:'2026-12-18T16:00:00Z'};
     return [[row],[later,{...later,line:23.5,over_sid:'example-B',over_price:110}]].map(x=>JSON.stringify(x));
   }
-  const api = Object.freeze({compare,example,csv,limit,inspectFirst,calendarFile});
+  // Invert American odds at a fixed profit. Round only the displayed stake to cents.
+  function stakeLabel(price, profit) {
+    requireThat(Number.isInteger(price) && Math.abs(price)>=100 && Math.abs(price)<=1e8 &&
+      [10,50,100].includes(profit));
+    if (price<0) return '$'+(-price*profit/100).toFixed(2);
+    const units = profit*10000;
+    if (units<price) return 'under $0.01';
+    // Round the ratio in integer cents, including half-cent ties.
+    const cents = Math.floor((2*units+price)/(2*price));
+    return '$'+(cents/100).toFixed(2);
+  }
+  const api = Object.freeze({stakeLabel,compare,example,csv,limit,inspectFirst,calendarFile});
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PropPairs = api;
 })(globalThis);

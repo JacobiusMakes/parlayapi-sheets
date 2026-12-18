@@ -8,9 +8,9 @@
   <title>Compare NBA player prop odds and export price changes | ParlayAPI</title>
   <meta name="description" content="Check your first saved NBA player points page from DraftKings or FanDuel before requesting another. Match the same player, line and side, then export a CSV for Excel or Google Sheets.">
   <link rel="canonical" href="https://jacobiusmakes.github.io/parlayapi-sheets/nba-prop-movement/">
-  <link rel="stylesheet" href="compare.css">
-  <script defer src="match.js"></script>
-  <script defer src="compare.js"></script>
+  <link rel="stylesheet" href="compare.css?v=pair2">
+  <script defer src="match.js?v=pair2"></script>
+  <script defer src="compare.js?v=pair2"></script>
 </head>
 <body>
 <main>
@@ -72,8 +72,35 @@
       </section>
       <div id="output" hidden>
         <div class="row results"><h3 id="label" tabindex="-1"></h3><button id="export">Download CSV</button></div>
+        <div id="stake-control" hidden>
+          <label for="target">Compare the stake for a potential profit of
+            <select id="target"><option value="10">$10</option><option value="50">$50</option><option value="100" selected>$100</option></select>
+          </label>
+          <p>Estimates use American odds, before fees and limits. The original stake is separate from profit. The CSV keeps the quoted prices.</p>
+        </div>
         <div id="cards"></div>
         <p id="hint"></p>
+        <section id="next-check" aria-labelledby="next-title">
+          <h3 id="next-title">How often do you need a second price?</h3>
+          <p>For a private tracker, start with ten game nights in one month. Assume one NBA player points page per check at 3 credits, even if the page is empty.</p>
+          <div class="checks">
+            <div>
+              <b>Two checks a night</b>
+              <strong>60 credits</strong>
+              <p>20 pages. Try one early and one near tipoff.</p>
+              <a id="pair-free" href="https://parlay-api.com/signup?next=%2Fplayer-props-api%23quickstart&amp;utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=nba_props_compare&amp;utm_content=matched_pair_free">Start free with the coverage check</a>
+            </div>
+            <div>
+              <b>Every five minutes for three hours</b>
+              <strong>1,080 credits</strong>
+              <p>36 checks a night. 360 pages in all.</p>
+              <a id="pair-monthly" href="https://parlay-api.com/signup?tier=starter&amp;billing_interval=month&amp;utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=nba_props_compare&amp;utm_content=ten_nights_monthly_starter">Choose Starter monthly</a>
+            </div>
+          </div>
+          <p>Every six minutes takes 900 credits and fits the 1,000-credit free allowance. Five minutes fits Starter’s 20,000. These examples start at minute zero and stop before hour three. Add other usage, extra pages and retries. Check <a href="https://parlay-api.com/pricing">current limits and prices</a> first.</p>
+          <p>Check coverage before choosing a plan. More requests can return the same price. This tool never schedules API calls.</p>
+          <a href="#start">Get the Python instructions for your own files ↓</a>
+        </section>
       </div>
     </div>
   </section>

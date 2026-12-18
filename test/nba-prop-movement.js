@@ -60,3 +60,13 @@ for(const bookmaker of ['draftkings','fanduel']) for(const line of [0,0.5,22,22.
    equal(r.changed,Number(over_price!==first.over_price)+Number(under_price===115));
  }
 console.log(checks+' NBA comparison checks passed');
+
+const {stakeLabel}=require('../nba-prop-movement/match.js');
+for(const [odds,target,want] of [
+ [-105,100,'$105.00'],[-120,50,'$60.00'],[-115,10,'$11.50'],[125,50,'$40.00'],
+ [110,100,'$90.91'],[100,100,'$100.00'],[-100,10,'$10.00'],[320,10,'$3.13'],
+ [100000000,100,'under $0.01'],[-100000000,100,'$100000000.00']
+]) equal(stakeLabel(odds,target),want);
+for (const p of [99,-99,0,100.5,'110',null,NaN,Infinity,100000001]) rejects(()=>stakeLabel(p,100));
+for (const t of [0,-10,25,'50',NaN,Infinity]) rejects(()=>stakeLabel(110,t));
+console.log('25 fixed-profit checks passed');

@@ -118,10 +118,26 @@
       }
     });
   }
+  const target=byId('target');
+  const canPrice=Boolean(target && byId('stake-control') && model.stakeLabel);
+  function updateStakes() {
+    if (!canPrice || !download) return;
+    const profit=Number(target.value);
+    const rows=cards.querySelectorAll('.stake');
+    download.result.pairs.forEach((p,i)=>{
+      const values=node('span',model.stakeLabel(p.earlier,profit)+' → '+model.stakeLabel(p.later,profit));
+      rows[i].replaceChildren('Stake for $'+profit+' profit ',values);
+    });
+  }
+  if (canPrice) {
+    byId('stake-control').hidden=false;
+    target.addEventListener('change', updateStakes);
+  }
   let generation=0, download=null;
   function clear(clearInputs) {
     generation++;
     resetFirst();
+    if (canPrice) target.value='100';
     if (clearInputs) first.value=second.value='';
     byId('output').hidden=true;
     cards.replaceChildren();
@@ -158,6 +174,11 @@
         node('strong',price(p.earlier)+' → '+price(p.later)+' · '+(p.changed?'Changed':'Same')));
       card.append(top,node('small',p.away+' at '+p.home+' · '+p.day+' · '+p.book+' · '+p.event),
         node('small','Earlier · '+reported(p.reportedFirst)),node('small','Later · '+reported(p.reportedLater)));
+      if (canPrice) {
+        const stake=node('div','');
+        stake.className='stake';
+        card.append(stake);
+      }
       frag.append(card);
     }
     cards.replaceChildren(frag);
@@ -167,6 +188,7 @@
       ? 'The second page also has Over and Under 23.5. Those two prices have no earlier match, so they stay out of the CSV.'
       : (total === 0 ? 'All usable prices have a match.' : total === 1 ? 'One price has no reliable match.' : total+' prices have no reliable match.') + ' The CSV includes only matched pairs. Check both reported times.';
     download={result,demo};
+    updateStakes();
     byId('export').disabled=false;
     byId('output').hidden=false;
   }

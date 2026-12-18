@@ -1,6 +1,8 @@
 # ParlayAPI for Google Sheets
 
-[Fetch an NBA preview and download the CSV](https://jacobiusmakes.github.io/parlayapi-sheets/) to inspect the prices before installing anything. Each row identifies a game, a bookmaker and a team outcome. The sample contains up to five events per request.
+[Copy a sportsbook grid into Google Sheets or Excel](https://jacobiusmakes.github.io/parlayapi-sheets/). Choose **Try two fictional books** or **Fetch NBA preview** for up to five games. Format column A as text, choose **Copy grid** and paste into A1. Each book has a column. The grid requires both teams’ prices for that game and book. It keeps games scheduled after you fetch, using your device clock. Quotes can have different ages.
+
+Choose **View price rows** to see individual prices and their reported market times, including rows that may lack a matching side. Download either layout as CSV from the same response. A missing pair cannot tell you why a quote is absent.
 
 **Did the price move or did the line change?** [Compare two NBA player points pages](https://jacobiusmakes.github.io/parlayapi-sheets/nba-prop-movement/) and download a CSV of matched prices. Try the fictional example first. Your saved pages stay in your browser.
 

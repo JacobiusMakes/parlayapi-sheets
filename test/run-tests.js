@@ -352,6 +352,118 @@ test('parlayBestRows_ returns empty for unknown team', () => {
 
 console.log('custom functions over mocked fetch');
 
+// Fictional game totals use the Over/Under + point shape returned by /odds.
+function totalsGame(home, away, offers) {
+  return {
+    home_team: home, away_team: away, commence_time: '2027-01-02T23:00:00Z',
+    bookmakers: offers.map(([key, ...prices]) => ({
+      key, title: key, markets: prices.map(([point, over, under]) => ({
+        key: 'totals', outcomes: [{ name: 'Over', point, price: over },
+                                  { name: 'Under', point, price: under }]
+      }))
+    }))
+  };
+}
+
+const night = [
+  totalsGame('Lake Owls', 'Comets', [
+    ['North', [221.5, -120, 100], [222.5, 110, -130]],
+    ['South', ['221.50', -105, -115]]
+  ]),
+  totalsGame('Other', 'Another', [['West', [221.5, 210, -260]]])
+];
+
+test('a keyed team totals lookup compares each side at its own line in one US request', () => {
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  route('/v1/sports/basketball_nba/odds', 200, JSON.stringify(night));
+  const rows = context.PARLAY_BEST_LINE(' owLs ', 'nba', 'totals');
+  assertSameJson(rows.slice(1).map(r => r.slice(0, 4)), [
+    ['Over 221.5', -105, 'South', 'Comets @ Lake Owls'],
+    ['Under 221.5', 100, 'North', 'Comets @ Lake Owls'],
+    ['Over 222.5', 110, 'North', 'Comets @ Lake Owls'],
+    ['Under 222.5', -130, 'North', 'Comets @ Lake Owls']
+  ]);
+  assert.strictEqual(fetchLog.length, 1);
+  assert.ok(fetchLog[0].url.endsWith('/odds?regions=us&markets=totals&oddsFormat=american'));
+  assert.strictEqual(fetchLog[0].headers['X-API-Key'], 'fixture-only');
+});
+
+test('the full grid retains the same totals as the team lookup, including alternate lines', () => {
+  const grid = context.parlayOddsGrid_(night, 'totals', false);
+  assertSameJson(grid[1].slice(2), ['Over 221.5', -105, 'South', -120, -105, '']);
+  const away = context.parlayBestRows_(night, 'COMETS', 'totals');
+  assertSameJson(grid.slice(1, 5).map(r => r.slice(2, 5)), away.map(r => r.slice(0, 3)));
+  assert.strictEqual(away.length, 4);
+});
+
+test('totals support explicit side filters and keep different games separate', () => {
+  const over = context.parlayBestRows_(night, 'over', 'totals');
+  assertSameJson(over.map(r => r[1]), [-105, 110, 210]);
+  assertSameJson(context.parlayBestRows_(night, 'Nobody', 'totals'), []);
+  assertSameJson(context.parlayBestRows_(night, 'owls', 'h2h'), []);
+  assertSameJson(context.parlayBestRows_(night, 'owls', 'spreads'), []);
+});
+
+test('a missing line, missing book, malformed side or unpriced outcome cannot win', () => {
+  const game = totalsGame('Owls', 'Comets', [
+    ['A', ...[null, '', ' ', true, [], '0x12', '221.5x', -1].map(p => [p, 305, 306])],
+    ['', [221.5, 301, 302]], ['B', [221.5, null, -111]]
+  ]);
+  game.bookmakers[0].markets.push({key:'totals', outcomes:[{name:'Owls', price:310, point:221.5}]});
+  const grid = context.parlayOddsGrid_([game], 'totals', false);
+  assertSameJson(grid.slice(1).map(r => r.slice(2, 5)), [['Under 221.5', -111, 'B']]);
+  assertSameJson(context.parlayBestRows_([game], 'Owls', 'totals').map(r=>r.slice(0,3)),
+    [['Under 221.5', -111, 'B']]);
+});
+
+test('conflicting prices from one book do not decide a winner, identical repeats are fine', () => {
+  const game = totalsGame('Owls', 'Comets', [
+    ['A', [221.5, 150, -108]], ['B', [221.5, -104, -110]], ['A', [221.5, 145, -108]]
+  ]);
+  const grid = context.parlayOddsGrid_([game], 'totals', false);
+  assertSameJson(grid[1].slice(2), ['Under 221.5', -108, 'A', -108, -110]);
+  assertSameJson(grid[2].slice(2), ['Over 221.5', -104, 'B', '', -104]);
+  assertSameJson(context.parlayBestRows_([game], 'Owls', 'totals').map(r=>r.slice(0,3)),
+    grid.slice(1).map(r=>r.slice(2,5)));
+});
+
+test('a demo miss explains the account requirement for real game totals', () => {
+  route('/v1/sandbox/sports/basketball_nba/odds', 200, fixture('sandbox_odds_nba.json'));
+  assertThrowsMessage(() => context.PARLAY_BEST_LINE('Lakers', 'nba', 'ou'), 'demo');
+  assert.ok(fetchLog.length <= 1);
+});
+
+test('a keyed error stops totals and cannot masquerade as a team miss', () => {
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  route('/v1/sports/basketball_nba/odds', 429, '{}');
+  assertThrowsMessage(() => context.PARLAY_BEST_LINE('Owls', 'nba', 'totals'), '429');
+  assert.strictEqual(fetchLog.length, 1);
+});
+
+test('an unspecified sport still reaches a later matching demo game without credentials', () => {
+  route('/v1/sandbox/sports/americanfootball_nfl/odds', 200, '[]');
+  route('/v1/sandbox/sports/basketball_nba/odds', 200, JSON.stringify(night));
+  const rows = context.PARLAY_BEST_LINE('Owls', '', 'ou');
+  assertSameJson(rows[1].slice(0, 3), ['Over 221.5', -105, 'South']);
+  assert.ok(rows[0][0].includes('[DEMO DATA]'));
+  assert.strictEqual(fetchLog.length, 2);
+  assert.ok(fetchLog.every(r => !r.headers['X-API-Key']));
+});
+
+test('the exact README exercise and changed price work offline with a key stored', () => {
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  const md = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+  const snippet = md.match(/\x60{3}js\n(function SAMPLE_GAME_TOTALS\(\)[\s\S]*?)\n\x60{3}/)[1];
+  for (const [price, best, book] of [[-105, -105, 'South'], [-125, -120, 'North']]) {
+    const rows = vm.runInContext(snippet.replace('-105', String(price)) + '\nSAMPLE_GAME_TOTALS()', context);
+    assertSameJson(rows.slice(1).map(r => r.slice(0, 3)), [
+      ['Over 221.5', best, book], ['Under 221.5', 100, 'North'],
+      ['Over 222.5', 110, 'North'], ['Under 222.5', -130, 'North']
+    ]);
+  }
+  assert.strictEqual(fetchLog.length, 0);
+});
+
 test('PARLAY_KELLY returns the API stake as a plain number', () => {
   route('/v1/calc/kelly', 200, fixture('calc_kelly.json'));
   const stake = context.PARLAY_KELLY(1000, -110, 0.55);

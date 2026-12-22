@@ -4,6 +4,8 @@
 
 Choose **View price rows** to see individual prices and their reported market times, including rows that may lack a matching side. Download either layout as CSV from the same response. A missing pair cannot tell you why a quote is absent.
 
+**Tracking game totals?** [Compare Over 221.5 with Over 222.5 in a cell](#compare-game-totals-in-google-sheets). Try a fictional matchup without a key, then price your NBA refresh schedule. If your old copy reports no line when you search by team, update [Code.gs](Code.gs) to v1.2.1.
+
 **Did the price move or did the line change?** [Compare two NBA player points pages](https://jacobiusmakes.github.io/parlayapi-sheets/nba-prop-movement/) and download a CSV of matched prices. Try the fictional example first. Your saved pages stay in your browser.
 
 **Checking odds one game at a time?** [Calculate the cost of a single-event odds loop](https://jacobiusmakes.github.io/parlayapi-sheets/nba-props-budget/#event-odds). Eight games, four billable markets and two regions cost 64 credits per pass. With 1,000 credits and seven active days, two full passes a day cost 896 in total. Download the daily limits CSV to see what should remain after each day. These are planning figures. Your client must enforce the stop. [Try the Python example](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/event-budget) to keep a daily count across restarts. Its offline demo makes no API requests.
@@ -93,6 +95,50 @@ Without a key, the odds functions (`PARLAY_ODDS`, `PARLAY_BEST_LINE`) return **s
 
 Your key is stored in the script's Script Properties. It is never written into a cell, so it won't show up in the grid, in exports, or in printouts. One honest caveat: anyone you give **edit** access to the spreadsheet can open Extensions > Apps Script and see Script Properties. Share view-only copies, or share a separate sheet that IMPORTRANGEs your board, if the key must stay private.
 
+## Compare game totals in Google Sheets
+
+A book offers +110 on Over 222.5. Another offers −105 on Over 221.5. If the teams finish with 222 points, the first bet loses and the second wins. That's why the sheet gives each line its own row.
+
+**Try the exact comparison without a key.** [Install the current script](#install-about-2-minutes), paste this example at the end of the same file and save. Type `=SAMPLE_GAME_TOTALS()` in an empty cell with five clear columns. This fictional example runs locally in the script without fetching odds, even if you have a key.
+
+```js
+function SAMPLE_GAME_TOTALS() {
+  function book(name, line, over, under) {
+    return {key: name, markets: [{key: 'totals', outcomes: [
+      {name: 'Over', point: line, price: over},
+      {name: 'Under', point: line, price: under}
+    ]}]};
+  }
+  var game = {home_team: 'Owls', away_team: 'Comets', bookmakers: [
+    book('North', 221.5, -120, 100), book('South', 221.5, -105, -115),
+    book('North', 222.5, 110, -130)
+  ]};
+  return [['Fictional side', 'Best', 'Book', 'Game', 'Start (UTC)']]
+    .concat(parlayBestRows_([game], 'Owls', 'totals'));
+}
+```
+
+South wins Over 221.5 at −105. North wins Under 221.5 at +100. Change South's `-105` to `-125` in the script and enter the formula again in a fresh cell. North should now win Over 221.5 at −120. The two 222.5 rows stay separate.
+
+**Use a real NBA matchup.** In a private sheet, [set your account key](#go-live-free-key-no-card). Type a team from the day's slate into A1, then put this formula in B1.
+
+```
+=PARLAY_BEST_LINE(A1, "nba", "totals")
+```
+
+Either team selects the game. You get both directions where priced, with a row per distinct line and matchup. Check the opponent and start if your text matches multiple teams. A game can have a moneyline without any priced totals. For all matchups in one pull, use `=PARLAY_ODDS("nba", "totals")` instead.
+
+### Budget for one US game totals board
+
+Each fresh request for one league, one market and the US region costs one credit. For 20 nights at four hours each, assume one fresh request per interval, starting at the beginning and stopping before the end.
+
+| Checks | Monthly credits | Plan with room for those calls |
+| --- | ---: | --- |
+| Every 5 minutes | 960 | [Use Free for five-minute checks](https://parlay-api.com/signup?utm_source=github&utm_medium=sheets_setup&utm_campaign=sheets_game_totals&utm_content=five_minute) |
+| Every minute | 4,800 | [Choose Starter monthly for one-minute checks](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=github&utm_medium=sheets_setup&utm_campaign=sheets_game_totals&utm_content=one_minute) |
+
+These are planning examples. You control refreshes. The formulas do not run on a timer. Cache hits can reduce calls, and other markets, retries or overlapping requests can add credits. Check your remaining allowance and [current plan limits](https://parlay-api.com/pricing). A fresh request can return the same price.
+
 ## Function reference
 
 ### `=PARLAY_NBA_PREVIEW([refresh])`
@@ -103,7 +149,7 @@ To refresh manually, use `=PARLAY_NBA_PREVIEW(ParlaySettings!$B$1)` after runnin
 
 ### `=PARLAY_ODDS(sport, [market], [refresh])`
 
-Spills a full line-shopping board: one row per side of each upcoming game, one column per sportsbook, plus computed **Best** price and **Best Book** columns.
+The board shows a row for each priced selection, one column per sportsbook, and **Best** and **Best Book** columns. For game totals, the sheet skips missing thresholds and leaves conflicting prices from the same book blank at that line.
 
 - `sport`: `"nba"`, `"nfl"`, `"mlb"`, `"nhl"`, `"epl"`, `"ncaaf"`, `"wnba"`, `"mls"`, `"atp"`, `"wta"`, `"ufc"` and more, or any full ParlayAPI sport key like `"basketball_nba"`.
 - `market` (optional): `"moneyline"` (default), `"spreads"` or `"totals"`. Spreads and totals rows are labeled with their line (for example `Over 221.5`); books are only filled in on rows whose exact line they offer.
@@ -115,7 +161,9 @@ The Best column compares American prices for the same selection. For example, �
 
 Returns a small table with the best available price for a team: Side, Best Price, Book, Matchup, Start time. `team` is a case-insensitive partial match ("lakers" works).
 
-Passing `sport` is strongly recommended. With an account key, an unspecified sport scans NFL, NBA, MLB and NHL in order until a match. Each fresh account request can spend credits. The fictional sandbox also checks EPL and tennis. A failed request stops the scan and shows the error.
+For `"totals"`, enter either team to compare full-game totals. Enter `"Over"` or `"Under"` to see just that direction across games. [Try the totals example](#compare-game-totals-in-google-sheets).
+
+Passing `sport` is strongly recommended. With an account key, an unspecified sport scans NFL, NBA, MLB and NHL in order until a match. Each fresh account request can spend credits. The fictional sandbox also includes EPL and tennis in its scan list. A failed request stops the scan and shows the error.
 
 ### `=PARLAY_DEVIG(oddsA, oddsB)`
 

@@ -40,7 +40,7 @@ var PARLAY_CACHE_MAX_BYTES_ = 90000; // CacheService values cap at 100 KB; skip 
 var PARLAY_KEY_PROP_ = 'PARLAY_API_KEY';
 var PARLAY_GEN_PROP_ = 'PARLAY_CACHE_GEN';
 var PARLAY_SETTINGS_SHEET_ = 'ParlaySettings';
-var PARLAY_VERSION_ = '1.2.0';
+var PARLAY_VERSION_ = '1.2.1';
 
 // Friendly names -> live API sport keys.
 var PARLAY_SPORT_ALIASES_ = {
@@ -218,13 +218,58 @@ function parlayBetterBookPrice_(price, best) {
 }
 
 /**
+ * One total per book, direction and exact line. A book can repeat the totals
+ * market for each alternate line. Group across duplicate book blocks too.
+ */
+function parlayTotalBooks_(books) {
+  var grouped = Object.create(null);
+  var keys = [];
+  books.forEach(function (bk) {
+    if (!bk || typeof bk.key !== 'string' || !bk.key.trim()) return;
+    var key = bk.key.trim();
+    if (!grouped[key]) {
+      keys.push(key);
+      grouped[key] = { title: bk.title || key, offers: Object.create(null) };
+    }
+    var offers = grouped[key].offers;
+    (bk.markets || []).forEach(function (mk) {
+      if (!mk || mk.key !== 'totals') return;
+      (mk.outcomes || []).forEach(function (oc) {
+        if (!oc || typeof oc.name !== 'string') return;
+        var side = oc.name.trim().toLowerCase();
+        if (side !== 'over' && side !== 'under') return;
+        var raw = oc.point;
+        if (typeof raw !== 'number' &&
+            !(typeof raw === 'string' && /^\d+(?:\.\d+)?$/.test(raw.trim()))) return;
+        var line = Number(raw);
+        var price = parlayBookPrice_(oc.price);
+        if (!isFinite(line) || line <= 0 || price === null) return;
+        var id = side + ':' + line;
+        if (offers[id] === undefined) {
+          offers[id] = { name: side === 'over' ? 'Over' : 'Under', point: line, price: price };
+        } else if (offers[id] && offers[id].price !== price && !(Math.abs(price) === 100 &&
+                   Math.abs(offers[id].price) === 100)) {
+          // Without an ordering signal neither price can represent this book.
+          offers[id] = null;
+        }
+      });
+    });
+  });
+  return keys.map(function (key) {
+    var b = grouped[key];
+    var outcomes = Object.keys(b.offers).map(function (id) { return b.offers[id]; }).filter(Boolean);
+    return { key: key, title: b.title, markets: [{ key: 'totals', outcomes: outcomes }] };
+  });
+}
+
+/**
  * Build the line-shopping grid from an events payload.
  * Rows: one per event outcome. Columns: Matchup, Start, Side, Best,
  * Best Book, then one column per sportsbook.
  */
 function parlayOddsGrid_(events, marketKey, demo) {
   var books = []; // [{key, title}] in order of first appearance
-  var seenBook = {};
+  var seenBook = Object.create(null);
   var rows = [];
 
   events.forEach(function (ev) {
@@ -235,7 +280,9 @@ function parlayOddsGrid_(events, marketKey, demo) {
     var outcomeOrder = [];
     var priceByOutcome = {}; // label -> {bookKey: price}
 
-    (ev.bookmakers || []).forEach(function (bk) {
+    var eventBooks = ev.bookmakers || [];
+    if (marketKey === 'totals') eventBooks = parlayTotalBooks_(eventBooks);
+    eventBooks.forEach(function (bk) {
       var market = null;
       (bk.markets || []).forEach(function (mk) {
         if (mk.key === marketKey) market = mk;
@@ -250,7 +297,7 @@ function parlayOddsGrid_(events, marketKey, demo) {
         if (price === null) return;
         var label = parlayOutcomeLabel_(oc);
         if (!priceByOutcome[label]) {
-          priceByOutcome[label] = {};
+          priceByOutcome[label] = Object.create(null);
           outcomeOrder.push(label);
         }
         priceByOutcome[label][bk.key] = price;
@@ -296,7 +343,8 @@ function parlayOddsGrid_(events, marketKey, demo) {
 
 /**
  * Find the best available price for a team (case-insensitive substring
- * match on outcome names and team names) in an events payload.
+ * match on outcome names). For game totals the team identifies the
+ * fixture. An explicit Over or Under instead selects that side across games.
  * Returns data rows: [side, best price, book, matchup, start].
  */
 function parlayBestRows_(events, team, marketKey) {
@@ -311,12 +359,19 @@ function parlayBestRows_(events, team, marketKey) {
     var bestByLabel = {}; // label -> {price, book}
     var order = [];
 
-    (ev.bookmakers || []).forEach(function (bk) {
+    var totals = marketKey === 'totals';
+    var byTeam = totals && t !== 'over' && t !== 'under';
+    if (byTeam && ![ev.home_team, ev.away_team].some(function (name) {
+      return typeof name === 'string' && name.toLowerCase().indexOf(t) !== -1;
+    })) return;
+    var eventBooks = ev.bookmakers || [];
+    if (totals) eventBooks = parlayTotalBooks_(eventBooks);
+    eventBooks.forEach(function (bk) {
       (bk.markets || []).forEach(function (mk) {
         if (mk.key !== marketKey) return;
         (mk.outcomes || []).forEach(function (oc) {
           var p = parlayBookPrice_(oc && oc.price);
-          if (p === null || String(oc.name).toLowerCase().indexOf(t) === -1) return;
+          if (p === null || (!byTeam && String(oc.name).toLowerCase().indexOf(t) === -1)) return;
           var label = parlayOutcomeLabel_(oc);
           if (!bestByLabel[label]) {
             bestByLabel[label] = { price: p, book: bk.title || bk.key };
@@ -584,7 +639,8 @@ function PARLAY_ODDS(sport, market, refresh) {
 }
 
 /**
- * Best available price for a team across every book we carry.
+ * Compare returned prices for a team. For totals, show game Over and Under
+ * prices separately at each line for the matching fixtures.
  *
  * @param {string} team Team name or part of it, e.g. "Lakers".
  * @param {string} sport Optional but recommended. e.g. "nba". Without it the major US sports are scanned, which uses more credits.
@@ -612,6 +668,14 @@ function PARLAY_BEST_LINE(team, sport, market, refresh) {
     var res = parlayFetchOdds_(sportsToScan[i], marketKey);
     var rows = parlayBestRows_(res.events, team, marketKey);
     if (rows.length > 0) return header.concat(rows);
+  }
+  if (marketKey === 'totals') {
+    if (demo) {
+      throw new Error('ParlayAPI: no matching game total in this fictional demo. ' +
+        'For a real board, add a key via the ParlayAPI menu and specify the sport.');
+    }
+    throw new Error('ParlayAPI: no priced game total matched "' + team + '". ' +
+      'Check the matchup and sport. A game may have moneylines without a game total.');
   }
   throw new Error('ParlayAPI: no upcoming ' + marketKey + ' line found for "' + team + '". ' +
     'Try passing the sport, e.g. =PARLAY_BEST_LINE("' + team + '", "nba"), and check the spelling.');

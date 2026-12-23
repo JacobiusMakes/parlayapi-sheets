@@ -1,5 +1,7 @@
 # ParlayAPI for Google Sheets
 
+**ParlayAPI account:** Free 1,000 credits a month, no card. Starter is $5 a month for 20,000 credits ([all plans](https://parlay-api.com/pricing)).
+
 [Copy a sportsbook grid into Google Sheets or Excel](https://jacobiusmakes.github.io/parlayapi-sheets/). Choose **Try two fictional books** or **Fetch NBA preview** for up to five games. Format column A as text, choose **Copy grid** and paste into A1. Each book has a column. The grid requires both teams’ prices for that game and book. It keeps games scheduled after you fetch, using your device clock. Quotes can have different ages.
 
 Choose **View price rows** to see individual prices and their reported market times, including rows that may lack a matching side. Download either layout as CSV from the same response. A missing pair cannot tell you why a quote is absent.
@@ -263,4 +265,4 @@ MIT. See [LICENSE](LICENSE). Bet responsibly; if it stops being fun, stop.
 
 ---
 
-Part of the [ParlayAPI](https://parlay-api.com) ecosystem: a real-time sports odds API with a free tier of 1,000 credits per month, no card required. Explore all the tools at [github.com/JacobiusMakes](https://github.com/JacobiusMakes).
+Part of the [ParlayAPI](https://parlay-api.com) ecosystem: a sports odds API with a free tier of 1,000 credits per month, no card required. Explore all the tools at [github.com/JacobiusMakes](https://github.com/JacobiusMakes).

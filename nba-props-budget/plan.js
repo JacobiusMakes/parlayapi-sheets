@@ -1,4 +1,4 @@
-/* Two independent offline estimates. Only the props schedule goes into a plan link. */
+/* Two independent offline estimates. Only the props schedule goes into a bookmark. */
 (function () {
   'use strict';
   const limits = { credits: [0, 10000000], nights: [1, 31], hours: [1, 6], pages: [1, 100], gap: [1, 360] };
@@ -55,6 +55,33 @@
     const keys = Object.keys(eventLimits);
     const input = key => byId('event-' + key);
     const quantity = n => fmt(n) + (n === 1 ? ' credit' : ' credits');
+    const panelMonth = input('month');
+    function clearMonth() {
+      if (!panelMonth) return;
+      panelMonth.hidden = true;
+      input('signup').hidden = true;
+      input('signup').removeAttribute('href');
+    }
+    function showEventMonth(plan, days, reserve) {
+      if (!panelMonth) return;
+      const {usage, total, rate} = eventMonth(plan, days, reserve, document.referrer);
+      input('work').textContent = fmt(plan.passes) + (plan.passes === 1 ? ' pass' : ' passes') +
+        ' per day × ' + fmt(days) + (days === 1 ? ' active day' : ' active days') +
+        ' = ' + quantity(usage) + (reserve ? '. With ' + quantity(reserve) +
+        ' set aside, budget ' + quantity(total) : '') + '.';
+      input('tier').textContent = !rate ? 'Above the listed plans'
+        : rate.name + (rate.usd ? ' · $' + rate.usd + '/month' : ' · $0/month');
+      input('room').textContent = rate ? quantity(rate.spare) + ' left from a new ' +
+        fmt(rate.allowance) + '-credit allowance.'
+        : 'Check custom volume pricing or reduce the schedule.';
+      if (rate) {
+        const link = input('signup');
+        link.href = rate.url;
+        link.textContent = rate.usd ? 'See ' + rate.name + ' monthly signup →' : 'Get a free key →';
+        link.hidden = false;
+      }
+      panelMonth.hidden = false;
+    }
     function pace(plan) {
       const daysField = input('days');
       const reserveField = input('reserve');
@@ -73,6 +100,7 @@
       input('export').disabled = true;
       if (error) return;
       const result = dailyPlan(plan, days, reserve);
+      showEventMonth(plan, days, reserve);
       const dayText = days === 1 ? 'one day' : fmt(days) + ' days';
       const bar = input('days-bar');
       bar.replaceChildren();
@@ -105,6 +133,7 @@
       return {plan, days, reserve};
     }
     function refresh() {
+      clearMonth();
       const plan = {};
       let error = '';
       for (const key of keys) {
@@ -141,6 +170,7 @@
     }
     const controls = hasPace ? keys.concat(['days', 'reserve']) : keys;
     controls.forEach(key => input(key).addEventListener('input', refresh));
+    window.addEventListener('pageshow', refresh);
     if (hasPace) input('export').addEventListener('click', () => {
       const current = refresh();
       if (!current) return;
@@ -192,6 +222,37 @@
     ['Free', 1000, 0], ['Starter', 20000, 5], ['Pro', 100000, 20],
     ['Business', 1000000, 40], ['Enterprise', 5000000, 100], ['Scale', 50000000, 200]
   ];
+  function referralLabel(referrer) {
+    let source = '';
+    try {
+      const u = new URL(referrer);
+      if (u.origin === 'https://www.google.com' && u.protocol === 'https:' &&
+          !u.username && !u.password && (u.pathname === '/' || u.pathname === '/search')) {
+        source = 'gref_';
+      }
+    } catch { /* A missing referrer keeps the standard schedule label. */ }
+    return source;
+  }
+
+  // Price the original request across the selected days. The capped CSV
+  // continues to use the current balance, even when zero passes fit.
+  function eventMonth(plan, days, reserve, referrer) {
+    const {lap} = dailyPlan(plan, days, reserve);
+    const usage = lap * plan.passes * days;
+    const total = usage + reserve;
+    const level = monthlyTiers.find(row => row[1] >= total);
+    if (!level) return {usage, total, rate:null};
+    const [name, allowance, usd] = level;
+    const tier = name.toLowerCase();
+    const url = 'https://parlay-api.com/signup?' + new URLSearchParams({
+      ...(usd ? {tier, billing_interval:'month'} : {}),
+      utm_source:'github_pages', utm_medium:'spreadsheet_tool',
+      utm_campaign:'single_event_budget',
+      utm_content:referralLabel(referrer) + 'requested_' + tier
+    });
+    return {usage, total, rate:{name, allowance, usd, spare:allowance - total, url}};
+  }
+
   function monthly(credits, mode, referrer) {
     if (!Number.isSafeInteger(credits) || credits < 1 || !['even', 'late'].includes(mode)) {
       throw new RangeError('Invalid monthly estimate');
@@ -201,14 +262,7 @@
     const [name, allowance, usd] = level;
     const result = {name, allowance, usd, spare: allowance - credits, url: null};
     if (!usd) return result;
-    let source = '';
-    try {
-      const u = new URL(referrer);
-      if (u.origin === 'https://www.google.com' && u.protocol === 'https:' &&
-          !u.username && !u.password && (u.pathname === '/' || u.pathname === '/search')) {
-        source = 'gref_';
-      }
-    } catch { /* A missing referrer keeps the standard schedule label. */ }
+    const source = referralLabel(referrer);
     const tier = name.toLowerCase();
     result.url = 'https://parlay-api.com/signup?' + new URLSearchParams({
       tier, billing_interval:'month', utm_source:'github_pages',
@@ -231,7 +285,7 @@
   }
 
   if (typeof document === 'undefined') {
-    if (typeof module !== 'undefined') module.exports = {monthly, estimate, csv, eventCost, dailyPlan, dailyCsv};
+    if (typeof module !== 'undefined') module.exports = {monthly, eventMonth, estimate, csv, eventCost, dailyPlan, dailyCsv};
     return;
   }
 

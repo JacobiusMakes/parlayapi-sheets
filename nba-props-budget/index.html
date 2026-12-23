@@ -7,8 +7,8 @@
   <title>NBA player props API cost calculator for Google Sheets | ParlayAPI</title>
   <meta name="description" content="Compare monthly costs for two NBA props polling schedules. Estimate credits per page or event and export your checks to Google Sheets or Excel. No key needed.">
   <link rel="canonical" href="https://jacobiusmakes.github.io/parlayapi-sheets/nba-props-budget/">
-  <link rel="stylesheet" href="plan.css?v=monthly1">
-  <script src="plan.js?v=monthly1" defer></script>
+  <link rel="stylesheet" href="plan.css?v=events2">
+  <script src="plan.js?v=events2" defer></script>
 </head>
 <body>
 <main>
@@ -21,7 +21,7 @@
     <p><strong>Example.</strong> Check one NBA player points page every five minutes for three hours on ten nights and you’ll use <strong>1,080 credits</strong>. Shift checks toward tipoff and you’ll use <strong>780</strong>. That fits the free plan’s 1,000 monthly credits if this is your only usage.</p>
   </div>
   <details id="event-odds">
-    <summary>One request per game? Calculate a daily limit.</summary>
+    <summary>One request per game? Check daily limits and monthly cost.</summary>
     <div class="event-body">
       <p class="label">Single-event odds · before you run a loop</p>
       <h2>Can you check eight games 16 times?</h2>
@@ -63,6 +63,21 @@
           </div>
           <button id="event-export" disabled type="button">Download daily limits (CSV)</button>
           <p class="small">This plan assumes the same number of games and cost per pass each day. It cannot stop your app or reserve credits in your account. Check actual usage before each pass. Stop if a price you need, the cost or the remaining balance is missing.</p>
+        </section>
+        <section id="event-month" hidden aria-labelledby="event-month-title">
+          <p class="label">Full schedule · fresh monthly allowance</p>
+          <h3 id="event-month-title">What if I want every pass?</h3>
+          <div role="status" aria-live="polite" aria-atomic="true">
+            <p id="event-work"></p>
+            <strong id="event-tier"></strong>
+            <p id="event-room"></p>
+          </div>
+          <p class="small">Assumes the same games and cost per pass on each active day, plus one reserve for other usage. The daily limit and CSV still use your current balance. Confirm a single game has the prices you need before paying. Compare <a href="https://parlay-api.com/pricing">current plans and limits</a>.</p>
+          <div class="event-links">
+            <a class="cta" id="event-signup" hidden></a>
+            <a href="https://parlay-api.com/dashboard/billing">Manage existing plan</a>
+          </div>
+          <p class="small">The signup link labels the event estimate and plan. A Google home or search referral adds a Google label. Your numbers and search words stay out of the link.</p>
         </section>
       </div>
       <p id="python-stop"><strong>How do I stop a Python loop at the daily limit?</strong> <a href="https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/event-budget">Use the CSV with this Python example</a>. It counts full passes across restarts, starting today in UTC. In the offline demo, two passes fit and the third stops before the first game. Only calls you wrap share that local limit.</p>

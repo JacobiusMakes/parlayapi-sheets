@@ -49,3 +49,58 @@ for (const nights of [1,10,24,31]) for (const hours of [1,3,5,6]) for (const pag
   }
 }
 console.log(count+' plan fits and labels passed');
+
+// The current balance limits today's pace. A fresh plan is priced from the
+// intended workload across the chosen days, even if no pass fits today.
+const {eventMonth} = require('../nba-props-budget/plan');
+const example={balance:1000,games:8,markets:4,regions:2,passes:16};
+let cases=0;
+function verifyEvent(plan,days,reserve,referrer,source) {
+  const {usage,total,rate}=eventMonth(plan,days,reserve,referrer);
+  const requested=plan.games*plan.passes*plan.markets*plan.regions*days;
+  assert.equal(usage,requested);
+  assert.equal(total,requested+reserve);
+  const row=tiers.find(t=>t[1]>=total);
+  cases++;
+  if (!row) return assert.equal(rate,null);
+  const [name,cap,usd]=row;
+  assert.equal(rate.name,name);
+  assert.equal(rate.spare,cap-total);
+  assert.equal(rate.usd,usd);
+  const link=new URL(rate.url);
+  assert.equal(link.origin+link.pathname,'https://parlay-api.com/signup');
+  assert.equal(link.hash,'');
+  const tier=name.toLowerCase();
+  assert.deepEqual(Object.fromEntries(link.searchParams),{
+    ...(usd ? {tier,billing_interval:'month'} : {}),
+    utm_source:'github_pages',utm_medium:'spreadsheet_tool',utm_campaign:'single_event_budget',
+    utm_content:source+'requested_'+tier
+  });
+}
+for (const days of [1,7,20,31]) for (const balance of [0,1000,10000000]) {
+  for (const reserve of [0,Math.floor(balance/2),balance]) {
+    for (const markets of [1,4,100]) for (const regions of [1,2,50]) {
+      for(const passes of [1,16,10000]) {
+        for (const [referrer,prefix] of [[home+'search?q=private','gref_'],['',''],[home+'maps',''],['https://www.google.com.invalid/','']]) {
+          verifyEvent({...example,balance,markets,regions,passes},days,reserve,referrer,prefix);
+        }
+      }
+    }
+  }
+}
+for (const [,cap] of tiers) {
+  const games=cap>10000000 ? 1000 : 1;
+  const markets=games===1000 ? 5 : 1;
+  const passes=cap/(markets*games)>10000 ? 10000 : cap/(markets*games);
+  const plan={...example,games,markets,passes,regions:1,balance:10000000};
+  for (const delta of [-1,0,1]) {
+    const adjust={...plan,passes:passes-1};
+    verifyEvent(adjust,1,cap-(passes-1)*games*markets+delta,'','');
+  }
+}
+assert.equal(eventMonth(example,7,0,'').total,7168);
+assert.equal(eventMonth({...example,markets:1,regions:1},7,0,'').rate.name,'Free');
+assert.throws(()=>eventMonth(example,0,0,''),RangeError);
+assert.throws(()=>eventMonth(example,7,1001,''),RangeError);
+assert.throws(()=>eventMonth({...example,games:0},7,0,''),RangeError);
+console.log(cases+' event schedule and signup checks passed');

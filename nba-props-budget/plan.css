@@ -130,3 +130,11 @@ footer {border-top:1px solid #bdc8bd;border-bottom:0;margin-top:40px}
 .month-price span {font-size:.86rem}
 .month-price strong {display:block;margin-top:5px;font-size:clamp(1.42rem,4vw,2.4rem);font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:#c5ffa2}
 #month-diff {font-size:.95rem;border-top:1px solid #528774;margin-top:15px;padding-top:12px}
+
+#event-month {margin-top:16px;padding:clamp(15px,3vw,25px);background:#e4f3e8;border:1px solid #a4cab6;border-radius:12px}
+#event-month h3 {font-size:clamp(1.35rem,4vw,1.7rem);margin:6px 0 12px;letter-spacing:-.035em}
+#event-tier {display:block;font-size:clamp(1.5rem,4vw,2rem);letter-spacing:-.04em;color:#08382f;margin:14px 0 2px}
+#event-month .small {margin:14px 0 0}
+.event-links {display:flex;align-items:center;flex-wrap:wrap;gap:14px 22px;margin-top:18px}
+#event-signup {max-width:100%;color:#fff}
+#event-signup:hover {background:#225c48}

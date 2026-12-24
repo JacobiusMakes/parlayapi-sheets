@@ -7,7 +7,7 @@
   let request = null;
 
   function scope() {
-    return parlayArchiveScope_(select.value, select.value === 'basketball_nba' ? 'draftkings_an' : '');
+    return parlayArchiveScope_(select.value, select.value === 'basketball_nba' ? 'draftkings' : '');
   }
 
   function updateSelection() {

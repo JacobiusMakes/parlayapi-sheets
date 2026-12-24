@@ -20,13 +20,13 @@
 <h1>Is table tennis in the archive?</h1>
 <p>Start with a free archive lookup. It tells you how many rows the archive reports for a sport and which game dates bound them. Check current sportsbook prices separately.</p>
 <div class="controls"><label for="scope">Archive filter</label>
-<select id="scope" disabled><option value="table_tennis">Table tennis · all sources</option><option value="basketball_nba">NBA · draftkings_an</option></select>
+<select id="scope" disabled><option value="table_tennis">Table tennis · all sources</option><option value="basketball_nba">NBA · draftkings</option></select>
 <button id="check" type="button" disabled>Check archive</button></div>
 <p class="result" id="result" role="status">Choose a filter and check its current summary.</p>
 <p><a id="direct" href="https://parlay-api.com/v1/historical/coverage?sport_key=table_tennis">Open the filtered JSON</a></p>
 <h2>Read the result</h2>
-<p>On December 5, 2026, the table-tennis lookup reported zero archive rows. The NBA lookup for <code>draftkings_an</code> reported 4,142 rows with game dates from October 24, 2023 through May 12, 2026. Those are dated examples. A count includes any result-only rows in that filter. The span can contain gaps.</p>
-<p>The public odds preview supports six selected sports. A table-tennis preview request returned <code>demo_sport_not_supported</code> on December 5. That response describes the demo. It leaves the current keyed table-tennis odds board unknown.</p>
+<p>A count includes any result-only rows in that filter. The dates are the earliest and latest game dates, and the span can contain gaps. Counts change as the archive changes, so run the check for a current number.</p>
+<p>The <a href="https://parlay-api.com/v1/try/basketball_nba/odds">public odds preview</a> covers a few selected sports, and table tennis is not one of them. That says nothing about the keyed table-tennis odds board.</p>
 <h2>Bring the lookup into Google Sheets</h2>
 <p><a href="https://github.com/JacobiusMakes/parlayapi-sheets#install-about-2-minutes">Install the Sheets kit</a>, then paste the formula below in an empty cell. Leave five columns and two rows free for the result.</p>
 <pre><code id="formula">=PARLAY_ARCHIVE_COVERAGE("table_tennis")</code></pre>

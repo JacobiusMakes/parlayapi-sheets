@@ -297,7 +297,7 @@ test('live mode header carries no DEMO tag', () => {
 
 test('empty market in demo mode explains the sandbox limitation', () => {
   assertThrowsMessage(() => context.parlayOddsGrid_(nbaEvents, 'spreads', true),
-    'demo (sandbox) data covers moneyline only');
+    'the demo (sandbox) returned no spreads prices');
 });
 
 test('outcome labels include points when present', () => {
@@ -577,8 +577,8 @@ test('both even-money spellings tie and a strictly better price wins', () => {
 
 test('boards with only unusable prices return the existing empty-result errors', () => {
   route('/v1/sandbox/sports/basketball_nba/odds', 200, fictionalBoard(['', 'absent', 0, null]));
-  assertThrowsMessage(() => context.PARLAY_ODDS('nba', 'moneyline'), 'no h2h odds');
-  assertThrowsMessage(() => context.PARLAY_BEST_LINE('Owls', 'nba'), 'no upcoming h2h line');
+  assertThrowsMessage(() => context.PARLAY_ODDS('nba', 'moneyline'), 'no moneyline odds returned for that sport right now. It may be out of season');
+  assertThrowsMessage(() => context.PARLAY_BEST_LINE('Owls', 'nba'), 'no upcoming moneyline line');
 });
 
 test('PARLAY_BEST_LINE with explicit sport returns header plus match row', () => {
@@ -603,7 +603,13 @@ test('PARLAY_BEST_LINE without sport scans until it finds the team', () => {
 test('PARLAY_BEST_LINE unknown team suggests passing the sport', () => {
   route('/v1/sandbox/sports/', 200, '[]');
   assertThrowsMessage(() => context.PARLAY_BEST_LINE('Springfield Isotopes', 'nba'),
+    'out of season');
+  assertThrowsMessage(() => context.PARLAY_BEST_LINE('Springfield Isotopes'),
     'Try passing the sport');
+});
+
+test('the boxing alias uses the sport key the API accepts', () => {
+  assert.strictEqual(context.parlayResolveSport_('boxing', false), 'boxing_boxing');
 });
 
 test('PARLAY_STATUS reports demo vs live', () => {

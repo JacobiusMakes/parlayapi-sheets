@@ -62,7 +62,7 @@ var PARLAY_SPORT_ALIASES_ = {
   wta: 'tennis_wta',
   mma: 'mma',
   ufc: 'mma_mixed_martial_arts',
-  boxing: 'boxing'
+  boxing: 'boxing_boxing'
 };
 
 // Live sport key -> sandbox sport key, for demo mode (no API key).
@@ -188,6 +188,11 @@ function parlayResolveMarket_(input) {
   return key;
 }
 
+/** The word a sheet user types for an API market key. */
+function parlayMarketName_(marketKey) {
+  return marketKey === 'h2h' ? 'moneyline' : marketKey;
+}
+
 /** Label for one outcome row, e.g. "Over 221.5" or "Boston Celtics -3.5". */
 function parlayOutcomeLabel_(outcome) {
   var label = String(outcome.name);
@@ -311,10 +316,11 @@ function parlayOddsGrid_(events, marketKey, demo) {
 
   if (rows.length === 0) {
     if (demo && marketKey !== 'h2h') {
-      throw new Error('ParlayAPI: demo (sandbox) data covers moneyline only. ' +
-        'Set a free API key via the ParlayAPI menu to pull spreads and totals.');
+      throw new Error('ParlayAPI: the demo (sandbox) returned no ' + parlayMarketName_(marketKey) +
+        ' prices for that sport. Set a free API key via the ParlayAPI menu for real odds.');
     }
-    throw new Error('ParlayAPI: no ' + marketKey + ' odds returned for that sport right now.');
+    throw new Error('ParlayAPI: no ' + parlayMarketName_(marketKey) + ' odds returned for that sport right now. ' +
+      'It may be out of season, or no games are posted yet.');
   }
 
   var header = ['Matchup' + (demo ? ' [DEMO DATA]' : ''), 'Start (UTC)', 'Side', 'Best', 'Best Book'];
@@ -478,7 +484,7 @@ function parlayFetchJson_(path, withKey) {
     }
     if (code === 429) msg += ' (wait for the rate limit to reset before refreshing)';
     if (code === 402 || (code === 403 && errorCode === 'OUT_OF_USAGE_CREDITS')) {
-      msg += ' (check your allowance at ' + PARLAY_BASE_ + '/v1/usage and the plans at ' + PARLAY_BASE_ + '/pricing)';
+      msg += ' (check your allowance at ' + PARLAY_BASE_ + '/dashboard and the plans at ' + PARLAY_BASE_ + '/pricing)';
     }
     throw new Error('ParlayAPI: ' + msg);
   }
@@ -535,7 +541,7 @@ function parlayArchiveRows_(payload, scope) {
 /**
  * Read the public archive row count and game-date bounds for a sport and optional source.
  * @param {string} sport Sport key, for example "table_tennis", or alias such as "nba".
- * @param {string} source Optional archive source key, for example "draftkings_an".
+ * @param {string} source Optional archive source key, for example "draftkings".
  * @return {Array<Array>} Column headers and one summary row. Missing dates are blank.
  * @customfunction
  */
@@ -677,8 +683,10 @@ function PARLAY_BEST_LINE(team, sport, market, refresh) {
     throw new Error('ParlayAPI: no priced game total matched "' + team + '". ' +
       'Check the matchup and sport. A game may have moneylines without a game total.');
   }
-  throw new Error('ParlayAPI: no upcoming ' + marketKey + ' line found for "' + team + '". ' +
-    'Try passing the sport, e.g. =PARLAY_BEST_LINE("' + team + '", "nba"), and check the spelling.');
+  var named = sport !== null && sport !== undefined && String(sport).trim() !== '';
+  throw new Error('ParlayAPI: no upcoming ' + parlayMarketName_(marketKey) + ' line found for "' + team + '". ' +
+    (named ? 'Check the spelling and the sport. The sport may be out of season, or the game not posted yet.'
+      : 'Try passing the sport, e.g. =PARLAY_BEST_LINE("' + team + '", "nba"), and check the spelling.'));
 }
 
 /**

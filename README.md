@@ -2,6 +2,8 @@
 
 **ParlayAPI account:** Free 1,000 credits a month, no card. Starter is $5 a month for 20,000 credits ([all plans](https://parlay-api.com/pricing)).
 
+**Start in your own sheet:** [install the kit](#install-about-2-minutes) (about 2 minutes) and type `=PARLAY_NBA_PREVIEW()`. No key needed.
+
 [Copy a sportsbook grid into Google Sheets or Excel](https://jacobiusmakes.github.io/parlayapi-sheets/). Choose **Try two fictional books** or **Fetch NBA preview** for up to five games. Format column A as text, choose **Copy grid** and paste into A1. Each book has a column. The grid requires both teams’ prices for that game and book. It keeps games scheduled after you fetch, using your device clock. Quotes can have different ages.
 
 Choose **View price rows** to see individual prices and their reported market times, including rows that may lack a matching side. Download either layout as CSV from the same response. A missing pair cannot tell you why a quote is absent.
@@ -54,7 +56,7 @@ After installing the kit, enter either formula in an empty cell with room for fi
 
 ```
 =PARLAY_ARCHIVE_COVERAGE("table_tennis")
-=PARLAY_ARCHIVE_COVERAGE("nba", "draftkings_an")
+=PARLAY_ARCHIVE_COVERAGE("nba", "draftkings")
 ```
 
 ## Install (about 2 minutes)
@@ -87,7 +89,7 @@ After installing the kit, try one formula in an empty cell:
 
 The calculator functions (`DEVIG`, `KELLY`, `HEDGE`, `FREEBET`) call keyless ParlayAPI endpoints. They are free, never use your key, and never spend credits, whether or not you set one.
 
-Without a key, the odds functions (`PARLAY_ODDS`, `PARLAY_BEST_LINE`) return **synthetic sandbox data** so you can build and test your sheet. Demo output is clearly labeled `[DEMO DATA]` in the header, and the demo covers a small set of sports (nba, nfl, mlb, nhl, epl, tennis) with moneyline only. Do not bet off demo numbers; they are fake by design.
+Without a key, the odds functions (`PARLAY_ODDS`, `PARLAY_BEST_LINE`) return **synthetic sandbox data** so you can build and test your sheet. Demo output is clearly labeled `[DEMO DATA]` in the header, and the demo covers a small set of sports (nba, nfl, mlb, nhl, epl, tennis) with moneyline, spreads and totals. It invents games for those sports all year, so a demo board does not show which sports are in season. Do not bet off demo numbers; they are fake by design.
 
 ## Go live (free key, no card)
 
@@ -153,7 +155,7 @@ To refresh manually, use `=PARLAY_NBA_PREVIEW(ParlaySettings!$B$1)` after runnin
 
 The board shows a row for each priced selection, one column per sportsbook, and **Best** and **Best Book** columns. For game totals, the sheet skips missing thresholds and leaves conflicting prices from the same book blank at that line.
 
-- `sport`: `"nba"`, `"nfl"`, `"mlb"`, `"nhl"`, `"epl"`, `"ncaaf"`, `"wnba"`, `"mls"`, `"atp"`, `"wta"`, `"ufc"` and more, or any full ParlayAPI sport key like `"basketball_nba"`.
+- `sport`: `"nba"`, `"nfl"`, `"mlb"`, `"nhl"`, `"epl"`, `"ncaaf"`, `"wnba"`, `"mls"`, `"atp"`, `"wta"`, `"ufc"` and more, or any full ParlayAPI sport key like `"basketball_nba"`. A league with no games posted, such as one in its off-season, returns a message instead of a board.
 - `market` (optional): `"moneyline"` (default), `"spreads"` or `"totals"`. Spreads and totals rows are labeled with their line (for example `Over 221.5`); books are only filled in on rows whose exact line they offer.
 - `refresh` (optional): point it at `ParlaySettings!$B$1` and the **ParlayAPI > Refresh now** menu item will recalculate the board on demand.
 

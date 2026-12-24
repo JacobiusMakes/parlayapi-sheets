@@ -30,13 +30,13 @@ Almost always too many custom function calls at once. Two hundred separate `PARL
 
 Without an API key, `PARLAY_ODDS` and `PARLAY_BEST_LINE` serve the synthetic sandbox. Use `=PARLAY_NBA_PREVIEW()` for a public NBA sample with up to five events. Numbers are fake by design. `=PARLAY_STATUS()` says the same thing. Get a free key at parlay-api.com (no card) and add it via ParlayAPI > Set API key. The `[DEMO DATA]` tag disappears once live data flows.
 
-### `demo (sandbox) data covers moneyline only` or `demo mode covers nba, nfl, mlb, nhl, epl and tennis only`
+### `the demo (sandbox) returned no ... prices` or `demo mode covers nba, nfl, mlb, nhl, epl and tennis only`
 
-Sandbox limitations, on purpose: it's a stable playground, not a mirror of the whole API. Spreads, totals, and the full sport list need a key (the free tier covers them).
+Sandbox limitations, on purpose: it's a stable playground, not a mirror of the whole API. It has invented moneyline, spreads and totals prices for those sports. Real odds and the full sport list need a key (the free tier works).
 
 ### Odds look stale
 
-Three timers stack: the API caches responses for up to 60 seconds inside the kit, and Sheets only recalculates a custom function when its arguments change. Use ParlayAPI > Refresh now (and point the optional `refresh` argument of your formulas at `ParlaySettings!$B$1`, as the README template does). If you never pass the refresh argument, a formula can sit on old numbers indefinitely; that's Google's recalculation model, not a bug in the kit.
+Two things stack: the kit caches responses for up to 60 seconds, and Sheets only recalculates a custom function when its arguments change. Use ParlayAPI > Refresh now (and point the optional `refresh` argument of your formulas at `ParlaySettings!$B$1`, as the README template does). If you never pass the refresh argument, a formula can sit on old numbers indefinitely; that's Google's recalculation model, not a bug in the kit.
 
 ### A book column is blank on some rows
 
@@ -44,7 +44,7 @@ That book isn't offering that exact line. For spreads and totals, rows are keyed
 
 ### `no upcoming ... odds returned for that sport right now`
 
-Off-season, or a quiet day. Try another sport key, or check what's live at https://parlay-api.com/live/api/sports (open it in a browser; it's keyless).
+Off-season, or no games posted yet. MLB, for example, is out of season in December and January. Try another sport key, or check what's live at https://parlay-api.com/live/api/sports (open it in a browser; it's keyless).
 
 ### PARLAY_BEST_LINE can't find my team
 

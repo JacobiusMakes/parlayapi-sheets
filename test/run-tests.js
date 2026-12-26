@@ -79,7 +79,7 @@ const context = {
   UrlFetchApp: mockUrlFetchApp,
   CacheService: { getScriptCache: () => scriptCache },
   PropertiesService: { getScriptProperties: () => scriptProps },
-  // SpreadsheetApp is only used by menu functions, which are not under test.
+  // Menu tests install a temporary dialog mock.
   SpreadsheetApp: null,
   console,
 };
@@ -610,6 +610,125 @@ test('PARLAY_BEST_LINE unknown team suggests passing the sport', () => {
 
 test('the boxing alias uses the sport key the API accepts', () => {
   assert.strictEqual(context.parlayResolveSport_('boxing', false), 'boxing_boxing');
+});
+
+/* Run the actual menu handler with a fake Sheets dialog. */
+function connectionDialog() {
+  let message;
+  const ui = {
+    ButtonSet: {OK: 'OK'},
+    alert: (_, text) => { message = text; },
+  };
+  context.SpreadsheetApp = {getUi: () => ui};
+  try { context.parlayMenuTestConnection(); }
+  finally { context.SpreadsheetApp = null; }
+  return message;
+}
+
+test('a second connection test detects rejection even inside the cache window', () => {
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  route('/v1/sports', 200, '[{"key":"basketball_nba"}]');
+  route('/v1/usage', 200, '{"credits_remaining":27}');
+  connectionDialog();
+  routes = [];
+  route('/v1/', 401, '{"detail":{"message":"fixture-only"}}');
+  const result = connectionDialog();
+  assert.strictEqual(fetchLog.length, 2);
+  assert.match(result, /401.*Set API key/);
+  assert.doesNotMatch(result, /fixture-only|Key works|accepted/);
+});
+
+test('the dialog budgets full checks without saving or echoing account details', () => {
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  route('/v1/usage', 200, JSON.stringify({
+    credits_remaining: 29, period_end:'2027-01-01T00:00:00+00:00',
+    api_key_fingerprint:'hidden', email:'private@example.invalid', plan:{name:'private-plan'}
+  }));
+  const result = connectionDialog();
+  assert.match(result, /29 credits remaining/);
+  assert.match(result, /9 complete/);
+  assert.match(result, /2027-01-01/);
+  assert.doesNotMatch(result, /fixture-only|hidden|private/);
+  assert.strictEqual(fetchLog.length, 1);
+  assert.strictEqual(fetchLog[0].url, 'https://parlay-api.com/v1/usage');
+  assert.strictEqual(fetchLog[0].headers['X-API-Key'], 'fixture-only');
+  assert.strictEqual(scriptCache._store.size, 0);
+});
+
+test('zero balance offers reset and account billing, without suggesting a new signup', () => {
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  route('/v1/usage', 200, '{"credits_remaining":0,"period_end":"2027-01-01T00:00:00Z"}');
+  const result = connectionDialog();
+  assert.match(result, /0 credits remaining/);
+  assert.match(result, /2027-01-01/);
+  assert.match(result, /dashboard\/billing/);
+  assert.doesNotMatch(result, /signup|sports available/);
+});
+
+test('unknown balance and malformed response never look like zero or a successful check', () => {
+  for (const payload of ['null','[]','{}','bad','{"credits_remaining":"0"}',
+                         '{"credits_remaining":-1}','{"credits_remaining":true}']) {
+    resetWorld();
+    scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+    route('/v1/usage', 200, payload);
+    const msg = connectionDialog();
+    assert.match(msg, /could not verify/i);
+    assert.doesNotMatch(msg, /credits remaining|billing|accepted/i);
+    assert.strictEqual(fetchLog.length, 1);
+  }
+});
+
+test('refusals and network failures expose no private body, with no automatic retry', () => {
+  for (const status of [403, 429, 500, null]) {
+    resetWorld();
+    scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+    if (status) route('/v1/usage', status, '{"message":"hidden email fixture-only"}');
+    const msg = connectionDialog();
+    assert.match(msg, status ? new RegExp('HTTP ' + status) : /could not verify/i);
+    assert.doesNotMatch(msg, /billing|credits remaining|hidden|fixture-only|accepted/i);
+    assert.strictEqual(fetchLog.length, 1);
+  }
+});
+
+test('a demo connection stays keyless and requests no usage', () => {
+  route('/v1/sandbox/sports', 200, '[]');
+  assert.match(connectionDialog(), /demo mode/);
+  assert.strictEqual(fetchLog.length, 1);
+  assert.strictEqual(fetchLog[0].url, 'https://parlay-api.com/v1/sandbox/sports');
+  assert.strictEqual(fetchLog[0].headers['X-API-Key'], undefined);
+});
+
+test('an invalid clock cannot turn a valid low balance into a reset date', () => {
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  route('/v1/usage', 200, '{"credits_remaining":1,"period_end":"2027-13-41T00:00:00Z"}');
+  const result = connectionDialog();
+  assert.match(result, /1 credit remaining/);
+  assert.match(result, /0 complete/);
+  assert.doesNotMatch(result, /period ends|2027/);
+});
+
+test('the documented three boards each fetch one distinct US market', () => {
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  const guide = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+  const budget = guide.split('## How many refreshes are left?')[1].split('## Compare game totals')[0];
+  const formulas = [...budget.matchAll(/^=PARLAY_ODDS\("nba", "([a-z]+)"\)$/gm)];
+  assert.strictEqual(formulas.length, 3);
+  ['h2h', 'spreads', 'totals'].forEach((market, i) => {
+    const endpoint = '/v1/sports/basketball_nba/odds?regions=us&markets=' + market + '&oddsFormat=american';
+    const side = market === 'totals' ? 'Over' : 'Owls';
+    const result = [{home_team:'Owls', away_team:'Stars', bookmakers:[{key:'a', title:'A',
+      markets:[{key:market, outcomes:[{name:side, point:market === 'totals' ? 219.5 : -4, price:-110}]}]}]}];
+    route(endpoint, 200, JSON.stringify(result));
+    assert.ok(context.PARLAY_ODDS('nba', formulas[i][1]).length > 1);
+    assert.strictEqual(fetchLog[i].url, 'https://parlay-api.com' + endpoint);
+  });
+  assert.strictEqual(fetchLog.length, 3);
+});
+
+test('the status cell distinguishes storing a key from checking it', () => {
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  assert.match(context.PARLAY_STATUS(), /unchecked/i);
+  assert.strictEqual(fetchLog.length, 0);
 });
 
 test('PARLAY_STATUS reports demo vs live', () => {

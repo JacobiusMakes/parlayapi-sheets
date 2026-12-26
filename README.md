@@ -2,13 +2,15 @@
 
 **ParlayAPI account:** Free 1,000 credits a month, no card. Starter is $5 a month for 20,000 credits ([all plans](https://parlay-api.com/pricing)).
 
+**Already tracking a board?** [Check how many refreshes your remaining credits cover](#how-many-refreshes-are-left). Update your private copy of [Code.gs](Code.gs) to 1.2.2 and reload the sheet to get the new menu.
+
 **Start in your own sheet:** [install the kit](#install-about-2-minutes) (about 2 minutes) and type `=PARLAY_NBA_PREVIEW()`. No key needed.
 
 [Copy a sportsbook grid into Google Sheets or Excel](https://jacobiusmakes.github.io/parlayapi-sheets/). Choose **Try two fictional books** or **Fetch NBA preview** for up to five games. Format column A as text, choose **Copy grid** and paste into A1. Each book has a column. The grid requires both teams’ prices for that game and book. It keeps games scheduled after you fetch, using your device clock. Quotes can have different ages.
 
 Choose **View price rows** to see individual prices and their reported market times, including rows that may lack a matching side. Download either layout as CSV from the same response. A missing pair cannot tell you why a quote is absent.
 
-**Tracking game totals?** [Compare Over 221.5 with Over 222.5 in a cell](#compare-game-totals-in-google-sheets). Try a fictional matchup without a key, then price your NBA refresh schedule. If your old copy reports no line when you search by team, update [Code.gs](Code.gs) to v1.2.1.
+**Tracking game totals?** [Compare Over 221.5 with Over 222.5 in a cell](#compare-game-totals-in-google-sheets). Try a fictional matchup without a key, then price your NBA refresh schedule. If your old copy reports no line when you search by team, update [Code.gs](Code.gs) to v1.2.2.
 
 **Did the price move or did the line change?** [Compare two NBA player points pages](https://jacobiusmakes.github.io/parlayapi-sheets/nba-prop-movement/) and download a CSV of matched prices. Try the fictional example first. Your saved pages stay in your browser.
 
@@ -95,9 +97,44 @@ Without a key, the odds functions (`PARLAY_ODDS`, `PARLAY_BEST_LINE`) return **s
 
 1. [Create your ParlayAPI account](https://parlay-api.com/signup?utm_source=github&utm_medium=sheets_setup&utm_campaign=sheets_nba_preview&utm_content=install_guide) to choose your own sport and market. Check [pricing](https://parlay-api.com/pricing) for current allowances and plan coverage.
 2. In your sheet, open the **ParlayAPI** menu (appears in the menu bar after install; reload the sheet if you don't see it) and click **Set API key...**.
-3. Paste the key and hit OK. Run **ParlayAPI > Test connection** to confirm.
+3. Paste the key and hit OK. Run **ParlayAPI > Test connection and check credits** to confirm.
 
 Your key is stored in the script's Script Properties. It is never written into a cell, so it won't show up in the grid, in exports, or in printouts. One honest caveat: anyone you give **edit** access to the spreadsheet can open Extensions > Apps Script and see Script Properties. Share view-only copies, or share a separate sheet that IMPORTRANGEs your board, if the key must stay private.
+
+## How many refreshes are left?
+
+In a private sheet, select **ParlayAPI > Test connection and check credits**.
+With a key saved, the menu makes one fresh account usage request. If your trial starts on first key validation, this check can start it. Only the
+dialog shows the balance. The script skips the response cache and discards
+profile fields. Without a key the menu checks the demo connection instead.
+The status cell reports the saved mode and makes no network request.
+
+Suppose the dialog reports **29 credits left**. One fresh US NBA moneyline
+board uses one credit. Add separate spread and total boards and each full
+check costs three. That leaves room for nine complete checks and two more
+single boards, assuming no other usage.
+
+Try these in three **separate, empty tabs** to leave room for the results.
+With a key, each formula can make a billable request when it recalculates.
+Without a key, these use fictional data.
+
+```
+=PARLAY_ODDS("nba", "moneyline")
+=PARLAY_ODDS("nba", "spreads")
+=PARLAY_ODDS("nba", "totals")
+```
+
+**Planning a month of NBA games?** Checking every 10 minutes for four hours
+on 20 nights gives 480 checks. These examples assume one region, one fresh
+request per board per check and no other usage.
+
+- Moneyline alone uses 480 credits. [Start free with 1,000 credits](https://parlay-api.com/signup?utm_source=github&utm_medium=sheets_setup&utm_campaign=sheets_refresh_balance&utm_content=moneyline).
+- All three boards use 1,440 credits. [Choose Starter at $5/month for 20,000 credits](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=github&utm_medium=sheets_setup&utm_campaign=sheets_refresh_balance&utm_content=three_boards).
+
+Already have a key? [Review your existing plan](https://parlay-api.com/dashboard/billing)
+or [estimate another schedule](https://parlay-api.com/cost). The formulas
+do not run on a timer. Cache hits can reduce costs and retries can add calls.
+At zero, pause paid requests until the reset or change your existing plan.
 
 ## Compare game totals in Google Sheets
 

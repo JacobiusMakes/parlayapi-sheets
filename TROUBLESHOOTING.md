@@ -55,13 +55,13 @@ Off-season, or no games posted yet. MLB, for example, is out of season in Decemb
 
 ### `MISSING_KEY` or `INVALID_KEY`
 
-The stored key is absent, mistyped, or revoked. ParlayAPI > Set API key to re-paste it (watch for stray spaces), or ParlayAPI > Clear API key to intentionally fall back to demo mode. Verify with ParlayAPI > Test connection.
+The stored key is absent, mistyped, or revoked. ParlayAPI > Set API key to re-paste it (watch for stray spaces), or ParlayAPI > Clear API key to intentionally fall back to demo mode. In kit 1.2.2, choose **ParlayAPI > Test connection and check credits**. Earlier copies could reuse a successful connection result from the cache. Replace the kit code in your private script and reload the sheet. Preserve any custom functions you added. A saved key alone does not confirm valid access.
 
 ### HTTP 429 or a credit refusal
 
 For HTTP 429, wait before refreshing. For an allowance refusal such as HTTP 403 with `OUT_OF_USAGE_CREDITS`, check the account’s usage and the reset information supplied by the API. A multi-sport `PARLAY_BEST_LINE` search stops at its first failed request. Specify a sport to limit it to one board.
 
-[Account usage](https://parlay-api.com/v1/usage) requires your key. [Plan details](https://parlay-api.com/pricing) are public.
+[Check your refresh budget in the sheet](https://github.com/JacobiusMakes/parlayapi-sheets#how-many-refreshes-are-left) or [review your existing plan](https://parlay-api.com/dashboard/billing). A failed check leaves the balance unknown. Keep your key out of URLs, screenshots and support messages.
 
 ### `Service invoked too many times for one day: urlfetch`
 

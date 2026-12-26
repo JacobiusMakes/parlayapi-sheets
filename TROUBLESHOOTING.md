@@ -32,7 +32,11 @@ Without an API key, `PARLAY_ODDS` and `PARLAY_BEST_LINE` serve the synthetic san
 
 ### `the demo (sandbox) returned no ... prices` or `demo mode covers nba, nfl, mlb, nhl, epl and tennis only`
 
-Sandbox limitations, on purpose: it's a stable playground, not a mirror of the whole API. It has invented moneyline, spreads and totals prices for those sports. Real odds and the full sport list need a key (the free tier works).
+Some fictional boards have only moneylines. To test spreads without a key, [paste the sample grid](README.md#compare-point-spreads-in-google-sheets). A demo cannot confirm real coverage.
+
+### A spread is missing or the team lookup disagrees with my board
+
+Update your private copy of Code.gs to 1.2.3 and reload the sheet. Earlier versions could keep just the last spread block on the grid while the team lookup searched every block. Compare the same game, signed point and snapshot. A blank cell can also mean the book supplied no valid quote or conflicting prices for the selection. If no book has an unambiguous price, the row is omitted.
 
 ### Odds look stale
 

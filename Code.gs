@@ -40,7 +40,7 @@ var PARLAY_CACHE_MAX_BYTES_ = 90000; // CacheService values cap at 100 KB; skip 
 var PARLAY_KEY_PROP_ = 'PARLAY_API_KEY';
 var PARLAY_GEN_PROP_ = 'PARLAY_CACHE_GEN';
 var PARLAY_SETTINGS_SHEET_ = 'ParlaySettings';
-var PARLAY_VERSION_ = '1.2.2';
+var PARLAY_VERSION_ = '1.2.3';
 
 // Friendly names -> live API sport keys.
 var PARLAY_SPORT_ALIASES_ = {
@@ -223,10 +223,11 @@ function parlayBetterBookPrice_(price, best) {
 }
 
 /**
- * One total per book, direction and exact line. A book can repeat the totals
+ * One price per book, side and exact line. A book can repeat the same
  * market for each alternate line. Group across duplicate book blocks too.
  */
-function parlayTotalBooks_(books) {
+function parlayLineBooks_(books, marketKey) {
+  var totals = marketKey === 'totals';
   var grouped = Object.create(null);
   var keys = [];
   books.forEach(function (bk) {
@@ -238,20 +239,27 @@ function parlayTotalBooks_(books) {
     }
     var offers = grouped[key].offers;
     (bk.markets || []).forEach(function (mk) {
-      if (!mk || mk.key !== 'totals') return;
+      if (!mk || mk.key !== marketKey) return;
       (mk.outcomes || []).forEach(function (oc) {
         if (!oc || typeof oc.name !== 'string') return;
-        var side = oc.name.trim().toLowerCase();
-        if (side !== 'over' && side !== 'under') return;
+        var side = oc.name.trim();
+        if (!side) return;
+        if (totals) {
+          if (!/^(over|under)$/i.test(side)) return;
+          side = side.toLowerCase() === 'over' ? 'Over' : 'Under';
+        }
         var raw = oc.point;
-        if (typeof raw !== 'number' &&
-            !(typeof raw === 'string' && /^\d+(?:\.\d+)?$/.test(raw.trim()))) return;
+        if (typeof raw === 'string') {
+          raw = raw.trim();
+          if (!totals) raw = raw.replace(/^−/, '-');
+          if (!(totals ? /^\d+(?:\.\d+)?$/ : /^[+-]?\d+(?:\.\d+)?$/).test(raw)) return;
+        } else if (typeof raw !== 'number') return;
         var line = Number(raw);
         var price = parlayBookPrice_(oc.price);
-        if (!isFinite(line) || line <= 0 || price === null) return;
+        if (!isFinite(line) || (totals && line <= 0) || price === null) return;
         var id = side + ':' + line;
         if (offers[id] === undefined) {
-          offers[id] = { name: side === 'over' ? 'Over' : 'Under', point: line, price: price };
+          offers[id] = { name: side, point: line, price: price };
         } else if (offers[id] && offers[id].price !== price && !(Math.abs(price) === 100 &&
                    Math.abs(offers[id].price) === 100)) {
           // Without an ordering signal neither price can represent this book.
@@ -263,7 +271,7 @@ function parlayTotalBooks_(books) {
   return keys.map(function (key) {
     var b = grouped[key];
     var outcomes = Object.keys(b.offers).map(function (id) { return b.offers[id]; }).filter(Boolean);
-    return { key: key, title: b.title, markets: [{ key: 'totals', outcomes: outcomes }] };
+    return { key: key, title: b.title, markets: [{ key: marketKey, outcomes: outcomes }] };
   });
 }
 
@@ -286,7 +294,7 @@ function parlayOddsGrid_(events, marketKey, demo) {
     var priceByOutcome = {}; // label -> {bookKey: price}
 
     var eventBooks = ev.bookmakers || [];
-    if (marketKey === 'totals') eventBooks = parlayTotalBooks_(eventBooks);
+    if (marketKey === 'totals' || marketKey === 'spreads') eventBooks = parlayLineBooks_(eventBooks, marketKey);
     eventBooks.forEach(function (bk) {
       var market = null;
       (bk.markets || []).forEach(function (mk) {
@@ -371,7 +379,7 @@ function parlayBestRows_(events, team, marketKey) {
       return typeof name === 'string' && name.toLowerCase().indexOf(t) !== -1;
     })) return;
     var eventBooks = ev.bookmakers || [];
-    if (totals) eventBooks = parlayTotalBooks_(eventBooks);
+    if (totals || marketKey === 'spreads') eventBooks = parlayLineBooks_(eventBooks, marketKey);
     eventBooks.forEach(function (bk) {
       (bk.markets || []).forEach(function (mk) {
         if (mk.key !== marketKey) return;

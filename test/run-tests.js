@@ -373,6 +373,67 @@ const night = [
   totalsGame('Other', 'Another', [['West', [221.5, 210, -260]]])
 ];
 
+// Side-by-side quotes from the fictional spreadsheet walkthrough.
+function spreadGame(...books) {
+  return {home_team: 'Owls', away_team: 'Stars', commence_time: '2027-01-02T23:00:00Z',
+    bookmakers: books.map(([key, ...rows]) => ({
+      key, title: key, markets: rows.map(([point, price, name = 'Owls']) => ({
+        key: 'spreads', outcomes: [{name, point, price}]
+      }))
+    }))};
+}
+
+test('one keyed spread request reproduces both rows of the published walkthrough', () => {
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  const game = spreadGame(['North', [-4.5, -110], [-5.5, 115]], ['South', ['-4.50', -105], [-5.5, 110]]);
+  const endpoint = '/v1/sports/basketball_nba/odds?regions=us&markets=spreads&oddsFormat=american';
+  route(endpoint, 200, JSON.stringify([game]));
+  const guide = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8')
+    .split('## Compare point spreads in Google Sheets')[1].split('## Function reference')[0];
+  const args = guide.match(/^=PARLAY_ODDS\("([^"]+)", "([^"]+)"\)$/m);
+  const table = guide.split('```text\n')[1].split('\n```')[0].split('\n').slice(1);
+  const grid = context.PARLAY_ODDS(args[1], args[2]);
+  assertSameJson(grid.slice(1).map(row => row.join('\t')), table);
+  assert.strictEqual(fetchLog.length, 1);
+  assert.strictEqual(fetchLog[0].url, 'https://parlay-api.com' + endpoint);
+  assert.strictEqual(fetchLog[0].headers['X-API-Key'], 'fixture-only');
+});
+
+test('duplicate book blocks cannot turn an ambiguous spread into the best price', () => {
+  const game = spreadGame(['North', [-4.5, -120]], ['South', [-4.5, -110]],
+                           ['North', [-4.5, 130]], ['North', [-4.5, -120]]);
+  const grid = context.parlayOddsGrid_([game], 'spreads', false);
+  assertSameJson(grid[1].slice(2), ['Owls -4.5', -110, 'South', '', -110]);
+  assertSameJson(context.parlayBestRows_([game], 'owl', 'spreads')[0].slice(0, 3), grid[1].slice(2, 5));
+});
+
+test('missing spread points, invalid labels and prices cannot create a selection', () => {
+  const game = spreadGame(['North', ['', -110], [null, 145], [undefined, -110], [true, -105],
+    [' - ', 130], ['0x04', 110], [0, null], [0, 99], [NaN, 135], [Infinity, 140],
+    [2, -105, null], [2, -105, ' '], [2, -105, 42]]);
+  assertSameJson(context.parlayBestRows_([game], 'owl', 'spreads'), []);
+  assertThrowsMessage(() => context.parlayOddsGrid_([game], 'spreads', false), 'no spreads odds');
+});
+
+test('signed points, pick’em, opposite teams and payout ties stay distinct', () => {
+  const game = spreadGame(['North', ['+4.50', -100], [0, -115], [-4.5, -105, 'Stars']],
+                           ['South', [4.5, 100], ['-0', -110]]);
+  const grid = context.parlayOddsGrid_([game], 'spreads', true);
+  assertSameJson(grid.slice(1).map(row => row.slice(2, 5)), [
+    ['Owls +4.5', -100, 'North'], ['Owls 0', -110, 'South'], ['Stars -4.5', -105, 'North']
+  ]);
+  assert.ok(grid[0][0].includes('DEMO DATA'));
+  assertSameJson(context.parlayBestRows_([game], 'stars', 'spreads')[0].slice(0, 3), grid[3].slice(2, 5));
+});
+
+test('an ambiguous selection does not erase the same spread in another game', () => {
+  const first = spreadGame(['North', [1, 110], [1, 115]]);
+  const second = spreadGame(['North', [1, -110]]);
+  second.away_team = 'Comets';
+  const result = context.parlayBestRows_([first, second], 'Owls', 'spreads');
+  assertSameJson(result.map(row => row.slice(0, 4)), [['Owls +1', -110, 'North', 'Comets @ Owls']]);
+});
+
 test('a keyed team totals lookup compares each side at its own line in one US request', () => {
   scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
   route('/v1/sports/basketball_nba/odds', 200, JSON.stringify(night));

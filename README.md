@@ -2,7 +2,7 @@
 
 **ParlayAPI account:** Free 1,000 credits a month, no card. Starter is $5 a month for 20,000 credits ([all plans](https://parlay-api.com/pricing)).
 
-**Already tracking a board?** [Check how many refreshes your remaining credits cover](#how-many-refreshes-are-left). Update your private copy of [Code.gs](Code.gs) to 1.2.2 and reload the sheet to get the new menu.
+**Already tracking a board?** [Check how many refreshes your remaining credits cover](#how-many-refreshes-are-left). Update your private copy of [Code.gs](Code.gs) to 1.2.3 and reload the sheet to get the new menu.
 
 **Start in your own sheet:** [install the kit](#install-about-2-minutes) (about 2 minutes) and type `=PARLAY_NBA_PREVIEW()`. No key needed.
 
@@ -10,7 +10,9 @@
 
 Choose **View price rows** to see individual prices and their reported market times, including rows that may lack a matching side. Download either layout as CSV from the same response. A missing pair cannot tell you why a quote is absent.
 
-**Tracking game totals?** [Compare Over 221.5 with Over 222.5 in a cell](#compare-game-totals-in-google-sheets). Try a fictional matchup without a key, then price your NBA refresh schedule. If your old copy reports no line when you search by team, update [Code.gs](Code.gs) to v1.2.2.
+**Tracking spreads?** [Compare two point spreads for the same team](#compare-point-spreads-in-google-sheets) on one board.
+
+**Tracking game totals?** [Compare Over 221.5 with Over 222.5 in a cell](#compare-game-totals-in-google-sheets). Try a fictional matchup without a key, then price your NBA refresh schedule. If your old copy reports no line when you search by team, update [Code.gs](Code.gs) to v1.2.3.
 
 **Did the price move or did the line change?** [Compare two NBA player points pages](https://jacobiusmakes.github.io/parlayapi-sheets/nba-prop-movement/) and download a CSV of matched prices. Try the fictional example first. Your saved pages stay in your browser.
 
@@ -91,7 +93,7 @@ After installing the kit, try one formula in an empty cell:
 
 The calculator functions (`DEVIG`, `KELLY`, `HEDGE`, `FREEBET`) call keyless ParlayAPI endpoints. They are free, never use your key, and never spend credits, whether or not you set one.
 
-Without a key, the odds functions (`PARLAY_ODDS`, `PARLAY_BEST_LINE`) return **synthetic sandbox data** so you can build and test your sheet. Demo output is clearly labeled `[DEMO DATA]` in the header, and the demo covers a small set of sports (nba, nfl, mlb, nhl, epl, tennis) with moneyline, spreads and totals. It invents games for those sports all year, so a demo board does not show which sports are in season. Do not bet off demo numbers; they are fake by design.
+Without a key, the odds functions (`PARLAY_ODDS`, `PARLAY_BEST_LINE`) return **synthetic sandbox data** so you can build and test your sheet. Demo output is clearly labeled `[DEMO DATA]` in the header, and the demo covers a small set of sports (nba, nfl, mlb, nhl, epl, tennis) with fictional prices. Some demo responses include only moneylines. It invents games for those sports all year, so a demo board does not show which sports are in season. Do not bet off demo numbers; they are fake by design.
 
 ## Go live (free key, no card)
 
@@ -180,6 +182,56 @@ Each fresh request for one league, one market and the US region costs one credit
 
 These are planning examples. You control refreshes. The formulas do not run on a timer. Cache hits can reduce calls, and other markets, retries or overlapping requests can add credits. Check your remaining allowance and [current plan limits](https://parlay-api.com/pricing). A fresh request can return the same price.
 
+## Compare point spreads in Google Sheets
+
+The Owls win by five. Taking −4.5 would have won and taking −5.5 would have lost.
+A higher payout on the second line buys a different bet.
+
+**Try this without a key.** Paste the fictional rows into A1 of a blank tab
+named `Board`. If they land in one column, split the text using tabs.
+
+```text
+Matchup	Start (UTC)	Side	Best	Best Book	North	South
+Stars @ Owls	2027-01-02T23:00:00Z	Owls -4.5	-105	South	-110	-105
+Stars @ Owls	2027-01-02T23:00:00Z	Owls -5.5	115	North	115	110
+```
+
+In another tab type `Owls -4.5` into A1 and put this in A2:
+
+```
+=FILTER(Board!A2:E,Board!C2:C=A1)
+```
+
+You should see **South at −105**. Change A1 to `Owls -5.5` to see **North at +115**.
+The filter reads your existing board. It makes no API requests. If several games
+match, check the matchup and start in columns A and B.
+
+**Switch to an NBA spread board.** [Install the kit](#install-about-2-minutes)
+in a private sheet. Replace the fictional rows on Board with this formula in A1.
+With an account key, recalculation can spend credits. The keyless demo can
+lack spreads.
+
+```
+=PARLAY_ODDS("nba", "spreads")
+```
+
+Copy the exact team and signed line from column C into the other tab’s A1.
+Both the grid and `PARLAY_BEST_LINE` keep each returned line separate. If a book
+quotes conflicting prices for the same team and line, its cell stays blank.
+A missing point never counts as a zero spread.
+
+**How often will you refresh?** For one fresh US NBA spread request per check,
+three hours on 24 nights costs one credit per check. Filtering more teams locally
+adds no calls.
+
+- Every five minutes → 864 credits. [Free includes 1,000 a month](https://parlay-api.com/signup?utm_source=github&utm_medium=sheets_setup&utm_campaign=sheets_spread_lines&utm_content=spread_5m).
+- Every minute → 4,320 credits. [Starter includes 20,000 for $5/month](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=github&utm_medium=sheets_setup&utm_campaign=sheets_spread_lines&utm_content=spread_1m).
+
+These are budgets for manual checks. The formula sets no timer. Cache hits can
+reduce usage. Other calls and retries count against the same allowance.
+[Check your current plan](https://parlay-api.com/dashboard/billing) or
+[price another schedule](https://parlay-api.com/cost).
+
 ## Function reference
 
 ### `=PARLAY_NBA_PREVIEW([refresh])`
@@ -190,7 +242,7 @@ To refresh manually, use `=PARLAY_NBA_PREVIEW(ParlaySettings!$B$1)` after runnin
 
 ### `=PARLAY_ODDS(sport, [market], [refresh])`
 
-The board shows a row for each priced selection, one column per sportsbook, and **Best** and **Best Book** columns. For game totals, the sheet skips missing thresholds and leaves conflicting prices from the same book blank at that line.
+The board shows a row for each priced selection, one column per sportsbook, and **Best** and **Best Book** columns. For spreads and game totals, the sheet skips missing thresholds and leaves conflicting prices from the same book blank at that line.
 
 - `sport`: `"nba"`, `"nfl"`, `"mlb"`, `"nhl"`, `"epl"`, `"ncaaf"`, `"wnba"`, `"mls"`, `"atp"`, `"wta"`, `"ufc"` and more, or any full ParlayAPI sport key like `"basketball_nba"`. A league with no games posted, such as one in its off-season, returns a message instead of a board.
 - `market` (optional): `"moneyline"` (default), `"spreads"` or `"totals"`. Spreads and totals rows are labeled with their line (for example `Over 221.5`); books are only filled in on rows whose exact line they offer.

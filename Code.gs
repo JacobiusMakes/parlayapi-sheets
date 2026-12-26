@@ -40,7 +40,7 @@ var PARLAY_CACHE_MAX_BYTES_ = 90000; // CacheService values cap at 100 KB; skip 
 var PARLAY_KEY_PROP_ = 'PARLAY_API_KEY';
 var PARLAY_GEN_PROP_ = 'PARLAY_CACHE_GEN';
 var PARLAY_SETTINGS_SHEET_ = 'ParlaySettings';
-var PARLAY_VERSION_ = '1.2.1';
+var PARLAY_VERSION_ = '1.2.2';
 
 // Friendly names -> live API sport keys.
 var PARLAY_SPORT_ALIASES_ = {
@@ -856,7 +856,7 @@ function PARLAY_FREEBET(freeBetAmount, betOdds, hedgeOdds) {
  */
 function PARLAY_STATUS() {
   if (parlayGetKey_()) {
-    return 'LIVE mode: API key set. PARLAY_ODDS and PARLAY_BEST_LINE request account data. PARLAY_NBA_PREVIEW uses the public NBA sample. ' +
+    return 'LIVE mode selected. Saved key unchecked by this cell. Use Test connection and check credits. PARLAY_ODDS and PARLAY_BEST_LINE request account data. PARLAY_NBA_PREVIEW uses the public NBA sample. ' +
       'Calculator functions stay keyless and free. Kit v' + PARLAY_VERSION_ + '.';
   }
   return 'DEMO mode: no API key set. PARLAY_ODDS and PARLAY_BEST_LINE use fictional sandbox data. PARLAY_NBA_PREVIEW uses the public NBA sample. ' +
@@ -873,7 +873,7 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('ParlayAPI')
     .addItem('Set API key...', 'parlayMenuSetKey')
-    .addItem('Test connection', 'parlayMenuTestConnection')
+    .addItem('Test connection and check credits', 'parlayMenuTestConnection')
     .addItem('Refresh now', 'parlayMenuRefreshNow')
     .addItem('Clear API key', 'parlayMenuClearKey')
     .addItem('Help', 'parlayMenuHelp')
@@ -894,8 +894,8 @@ function parlayMenuSetKey() {
   }
   PropertiesService.getScriptProperties().setProperty(PARLAY_KEY_PROP_, key);
   parlayBumpCacheGen_();
-  ui.alert('ParlayAPI', 'Key saved. Odds functions now use live data. ' +
-    'Run "Refresh now" or edit a formula input to recalculate existing boards.', ui.ButtonSet.OK);
+  ui.alert('ParlayAPI', 'Key saved. Use Test connection and check credits before requesting account odds. ' +
+    'Recalculating account boards may use credits.', ui.ButtonSet.OK);
 }
 
 function parlayMenuClearKey() {
@@ -906,13 +906,50 @@ function parlayMenuClearKey() {
     SpreadsheetApp.getUi().ButtonSet.OK);
 }
 
+// Only the explicit menu action may read usage. The reply also contains
+// profile fields. Keep it out of CacheService, cells, errors and logs.
+function parlayCheckUsage_(key) {
+  var unknown = 'Could not verify account usage. Check your dashboard at ' + PARLAY_BASE_ + '/dashboard.';
+  try {
+    var response = UrlFetchApp.fetch(PARLAY_BASE_ + '/v1/usage', {
+      headers: {'X-API-Key': key},
+      muteHttpExceptions: true,
+      followRedirects: false
+    });
+    var status = response.getResponseCode();
+    if (status === 401) return 'HTTP 401. Key rejected. Use Set API key to enter a valid key.';
+    if (status === 429) return 'HTTP 429. Wait for the rate limit to reset before checking again.';
+    if (status !== 200) return 'HTTP ' + status + '. ' + unknown;
+
+    var usage = JSON.parse(response.getContentText());
+    var left = usage && usage.credits_remaining;
+    if (!usage || !Number.isSafeInteger(left) || left < 0) return unknown;
+    var message = 'Key accepted. ' + left + (left === 1 ? ' credit' : ' credits') + ' remaining.';
+    var end = usage.period_end;
+    if (typeof end === 'string' && /^\d{4}-\d\d-\d\dT00:00:00(?:Z|\+00:00)$/.test(end)
+        && isFinite(Date.parse(end)) && new Date(end).toISOString().slice(0, 10) === end.slice(0, 10)) {
+      message += ' Current period ends ' + end.slice(0, 10) + ' at 00:00 UTC.';
+    }
+    if (left > 0) {
+      message += '\n\nFor one US sport, budget 1 credit per fresh moneyline board or 3 for moneyline, spreads and totals together. ' +
+        'That allows up to ' + Math.floor(left / 3) + ' complete three-board checks before other usage or retries.' +
+        '\nEstimate your schedule at ' + PARLAY_BASE_ + '/cost';
+    } else {
+      message += '\n\nPause paid requests until credits reset or review your plan at ' + PARLAY_BASE_ + '/dashboard/billing';
+    }
+    return message;
+  } catch (ignored) {
+    return unknown;
+  }
+}
+
 function parlayMenuTestConnection() {
   var ui = SpreadsheetApp.getUi();
   var msg;
   try {
-    if (parlayGetKey_()) {
-      var sports = parlayFetchJson_('/v1/sports', true);
-      msg = 'Key works. ' + (sports.length || 'Many') + ' sports available in live mode.';
+    var key = parlayGetKey_();
+    if (key) {
+      msg = parlayCheckUsage_(key);
     } else {
       parlayFetchJson_('/v1/sandbox/sports', false);
       msg = 'No key set: demo mode is reachable and working. ' +

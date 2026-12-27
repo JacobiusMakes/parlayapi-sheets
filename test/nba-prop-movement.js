@@ -70,3 +70,29 @@ for(const [odds,target,want] of [
 for (const p of [99,-99,0,100.5,'110',null,NaN,Infinity,100000001]) rejects(()=>stakeLabel(p,100));
 for (const t of [0,-10,25,'50',NaN,Infinity]) rejects(()=>stakeLabel(110,t));
 console.log('25 fixed-profit checks passed');
+
+// Normalize only true even money, preserve the original quotes for export.
+for (const [start,end] of [[100,-100],[-100,100]]) {
+  for (const side of ['over','under']) {
+    for (const [time,advanced] of [
+      ['2026-12-17T10:00:00-05:00',false],['2026-12-17T15:00:00.000001Z',true]
+    ]) {
+      const one = {...first,over_price:null,under_price:null,[side+'_price']:start};
+      const two = {...one,last_update:time,[side+'_price']:end};
+      const result=from([one],[two]);
+      equal(result.pairs.length,1);
+      equal(result.changed,0);
+      equal(result.pairs[0].advanced,advanced);
+      equal(csv(result,false).includes(','+start+','+end+',"same",'),true);
+      equal(from([two],[one]).pairs.length,advanced?0:1);
+      for (const price of [-101,101]) {
+        const other=from([one],[{...two,[side+'_price']:price}]);
+        equal(other.changed,advanced?1:0);
+        equal(other.pairs.length,advanced?1:0);
+      }
+    }
+  }
+}
+equal(baseline.pairs.map(p=>p.advanced),[true,true]);
+equal(from([first],[first]).pairs.map(p=>p.advanced),[false,false]);
+console.log('Even-money and timestamp cases passed, '+checks+' total checks');

@@ -36,7 +36,7 @@ Some fictional boards have only moneylines. To test spreads without a key, [past
 
 ### A spread is missing or the team lookup disagrees with my board
 
-Update your private copy of Code.gs to 1.2.3 and reload the sheet. Earlier versions could keep just the last spread block on the grid while the team lookup searched every block. Compare the same game, signed point and snapshot. A blank cell can also mean the book supplied no valid quote or conflicting prices for the selection. If no book has an unambiguous price, the row is omitted.
+Update your private copy of Code.gs to 1.2.4 and reload the sheet. Earlier versions could keep just the last spread block on the grid while the team lookup searched every block. Compare the same game, signed point and snapshot. A blank cell can also mean the book supplied no valid quote or conflicting prices for the selection. If no book has an unambiguous price, the row is omitted.
 
 ### Odds look stale
 
@@ -44,7 +44,9 @@ Two things stack: the kit caches responses for up to 60 seconds, and Sheets only
 
 ### A book column is blank on some rows
 
-That book isn't offering that exact line. For spreads and totals, rows are keyed by the precise number (`Over 221.5` and `Over 222` are different rows), so books on a different number appear on their own row. For moneylines a blank means the book doesn't list that game (or delisted it).
+A blank means the board had no usable price there. For spreads and totals, check the exact line first. Over 221.5 and Over 222 get separate rows. For moneylines, a missing or invalid price can leave a blank, as can conflicting prices from the same book for the same side in one game.
+
+If the grid and team lookup disagree, [update Code.gs](Code.gs) to 1.2.4 and reload the sheet. Older copies could show the last price on the board and the highest price in the lookup. Two requests can still return different snapshots. [Calculate break-even percentages from one board](https://github.com/JacobiusMakes/parlayapi-sheets#check-a-moneyline-before-it-enters-your-model) to keep the comparison consistent.
 
 ### `no upcoming ... odds returned for that sport right now`
 

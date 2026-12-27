@@ -40,7 +40,7 @@ var PARLAY_CACHE_MAX_BYTES_ = 90000; // CacheService values cap at 100 KB; skip 
 var PARLAY_KEY_PROP_ = 'PARLAY_API_KEY';
 var PARLAY_GEN_PROP_ = 'PARLAY_CACHE_GEN';
 var PARLAY_SETTINGS_SHEET_ = 'ParlaySettings';
-var PARLAY_VERSION_ = '1.2.3';
+var PARLAY_VERSION_ = '1.2.4';
 
 // Friendly names -> live API sport keys.
 var PARLAY_SPORT_ALIASES_ = {
@@ -228,6 +228,7 @@ function parlayBetterBookPrice_(price, best) {
  */
 function parlayLineBooks_(books, marketKey) {
   var totals = marketKey === 'totals';
+  var moneyline = marketKey === 'h2h';
   var grouped = Object.create(null);
   var keys = [];
   books.forEach(function (bk) {
@@ -248,18 +249,27 @@ function parlayLineBooks_(books, marketKey) {
           if (!/^(over|under)$/i.test(side)) return;
           side = side.toLowerCase() === 'over' ? 'Over' : 'Under';
         }
-        var raw = oc.point;
-        if (typeof raw === 'string') {
-          raw = raw.trim();
-          if (!totals) raw = raw.replace(/^−/, '-');
-          if (!(totals ? /^\d+(?:\.\d+)?$/ : /^[+-]?\d+(?:\.\d+)?$/).test(raw)) return;
-        } else if (typeof raw !== 'number') return;
-        var line = Number(raw);
         var price = parlayBookPrice_(oc.price);
-        if (!isFinite(line) || (totals && line <= 0) || price === null) return;
-        var id = side + ':' + line;
+        if (price === null) return;
+        var offer = { name: side, price: price };
+        var id = side;
+        if (moneyline) {
+          // A handicap cannot be compared with a straight win price.
+          if (oc.point !== undefined && oc.point !== null) return;
+        } else {
+          var raw = oc.point;
+          if (typeof raw === 'string') {
+            raw = raw.trim();
+            if (!totals) raw = raw.replace(/^−/, '-');
+            if (!(totals ? /^\d+(?:\.\d+)?$/ : /^[+-]?\d+(?:\.\d+)?$/).test(raw)) return;
+          } else if (typeof raw !== 'number') return;
+          var line = Number(raw);
+          if (!isFinite(line) || (totals && line <= 0)) return;
+          offer.point = line;
+          id += ':' + line;
+        }
         if (offers[id] === undefined) {
-          offers[id] = { name: side, point: line, price: price };
+          offers[id] = offer;
         } else if (offers[id] && offers[id].price !== price && !(Math.abs(price) === 100 &&
                    Math.abs(offers[id].price) === 100)) {
           // Without an ordering signal neither price can represent this book.
@@ -291,10 +301,9 @@ function parlayOddsGrid_(events, marketKey, demo) {
       : (ev.home_team || ev.away_team || ev.id || 'event');
     var start = ev.commence_time || '';
     var outcomeOrder = [];
-    var priceByOutcome = {}; // label -> {bookKey: price}
+    var priceByOutcome = Object.create(null); // label -> {bookKey: price}
 
-    var eventBooks = ev.bookmakers || [];
-    if (marketKey === 'totals' || marketKey === 'spreads') eventBooks = parlayLineBooks_(eventBooks, marketKey);
+    var eventBooks = parlayLineBooks_(ev.bookmakers || [], marketKey);
     eventBooks.forEach(function (bk) {
       var market = null;
       (bk.markets || []).forEach(function (mk) {
@@ -370,7 +379,7 @@ function parlayBestRows_(events, team, marketKey) {
       ? ev.away_team + ' @ ' + ev.home_team
       : (ev.home_team || ev.away_team || ev.id || 'event');
     var start = ev.commence_time || '';
-    var bestByLabel = {}; // label -> {price, book}
+    var bestByLabel = Object.create(null); // label -> {price, book}
     var order = [];
 
     var totals = marketKey === 'totals';
@@ -378,8 +387,7 @@ function parlayBestRows_(events, team, marketKey) {
     if (byTeam && ![ev.home_team, ev.away_team].some(function (name) {
       return typeof name === 'string' && name.toLowerCase().indexOf(t) !== -1;
     })) return;
-    var eventBooks = ev.bookmakers || [];
-    if (totals || marketKey === 'spreads') eventBooks = parlayLineBooks_(eventBooks, marketKey);
+    var eventBooks = parlayLineBooks_(ev.bookmakers || [], marketKey);
     eventBooks.forEach(function (bk) {
       (bk.markets || []).forEach(function (mk) {
         if (mk.key !== marketKey) return;
@@ -440,10 +448,9 @@ function parlayCacheKey_(url, keyed) {
 
 /**
  * GET a ParlayAPI path and return parsed JSON.
- * Responses are cached for PARLAY_CACHE_SECONDS_ so a sheet full of
- * formulas recalculating at once produces one real HTTP request per
- * distinct URL per minute instead of hundreds. This protects both your
- * ParlayAPI credit allowance and the Apps Script UrlFetch daily quota.
+ * Cache small responses for up to PARLAY_CACHE_SECONDS_. Concurrent misses
+ * and large responses can still cost one request per formula. Reuse a
+ * single board from ordinary spreadsheet formulas for a consistent snapshot.
  *
  * withKey=true attaches the stored key (X-API-Key header) when present.
  * Calculator endpoints are always called with withKey=false: they are

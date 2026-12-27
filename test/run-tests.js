@@ -604,6 +604,60 @@ test('PARLAY_ODDS with a stored key hits the live endpoint with the key header',
   assert.strictEqual(fetchLog[0].headers['X-API-Key'], 'test-key-123');
 });
 
+function teamMarket(...quotes) {
+  return {key: 'h2h', outcomes: quotes.map(([name,price]) => ({name,price}))};
+}
+
+function nightBoard(...markets) {
+  return [{home_team: 'Owls', away_team: 'Comets', commence_time: '2027-01-08T23:00:00Z',
+    bookmakers: [{key: 'north', title: 'North', markets},
+      {key: 'south', title: 'South', markets: [teamMarket(['Owls',125], ['Comets',-145])]}]}];
+}
+
+test('one US moneyline board leaves the conflicting team blank and retains the other team', () => {
+  const games = nightBoard(teamMarket(['Owls',150],['Comets',-140]), teamMarket(['Owls',110]));
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture');
+  route('/v1/sports/basketball_nba/odds', 200, JSON.stringify(games));
+  const grid = context.PARLAY_ODDS('nba');
+  assert.strictEqual(fetchLog.length,1);
+  assertSameJson(grid.slice(1).map(row=>row.slice(2)), [
+    ['Comets',-140,'North',-140,-145],['Owls',125,'South','',125]
+  ]);
+  assertSameJson(context.PARLAY_BEST_LINE('Owls','nba')[1].slice(1,3), [125,'South']);
+});
+
+test('team search cannot take the biggest of two conflicting prices at one book', () => {
+  const games = nightBoard(teamMarket(['Owls',150],['Owls',110]));
+  assertSameJson(context.parlayBestRows_(games,'owls','h2h')[0].slice(1,3), [125,'South']);
+});
+
+test('a repeat of a conflicting moneyline cannot restore it across book blocks', () => {
+  const games = nightBoard(teamMarket(['Owls',150]));
+  const north = games[0].bookmakers[0];
+  games[0].bookmakers.push({...north,markets:[teamMarket(['Owls',110])]},north);
+  assertSameJson(context.parlayOddsGrid_(games,'h2h',false)[1].slice(3), [125,'South','',125]);
+  assertSameJson(context.parlayBestRows_(games,'owls','h2h')[0].slice(1,3), [125,'South']);
+});
+
+test('split three-way moneylines keep the draw and both teams, including even-money ties', () => {
+  const games = nightBoard(teamMarket(['Comets',-100],['Draw',250]), teamMarket(['Comets',100],['Owls',155]));
+  const rows = context.parlayOddsGrid_(games,'h2h',false);
+  assertSameJson(rows.slice(1).map(row=>row.slice(2,5)), [
+    ['Comets',-100,'North'],['Draw',250,'North'],['Owls',155,'North']
+  ]);
+  assertSameJson(context.parlayBestRows_(games,'draw','h2h')[0].slice(0,3), ['Draw',250,'North']);
+});
+
+test('moneyline conflicts stay local to one event and ignore outcomes carrying points', () => {
+  const a = nightBoard(teamMarket(['Owls',160],['Owls',140]));
+  const b = nightBoard(teamMarket(['Owls',130]));
+  b[0].bookmakers[0].markets[0].outcomes.push({name:'Owls',point:1.5,price:220});
+  b[0].commence_time='2027-01-10T23:00:00Z';
+  const games = a.concat(b);
+  assertSameJson(context.parlayBestRows_(games,'owls','h2h').map(row=>row.slice(0,3)),
+    [['Owls',125,'South'],['Owls',130,'North']]);
+});
+
 function fictionalBoard(prices) {
   return JSON.stringify([{
     home_team: 'Owls', away_team: 'Comets',
@@ -778,7 +832,7 @@ test('the documented three boards each fetch one distinct US market', () => {
     const endpoint = '/v1/sports/basketball_nba/odds?regions=us&markets=' + market + '&oddsFormat=american';
     const side = market === 'totals' ? 'Over' : 'Owls';
     const result = [{home_team:'Owls', away_team:'Stars', bookmakers:[{key:'a', title:'A',
-      markets:[{key:market, outcomes:[{name:side, point:market === 'totals' ? 219.5 : -4, price:-110}]}]}]}];
+      markets:[{key:market, outcomes:[{name:side, point:market === 'totals' ? 219.5 : market === 'spreads' ? -4 : null, price:-110}]}]}]}];
     route(endpoint, 200, JSON.stringify(result));
     assert.ok(context.PARLAY_ODDS('nba', formulas[i][1]).length > 1);
     assert.strictEqual(fetchLog[i].url, 'https://parlay-api.com' + endpoint);

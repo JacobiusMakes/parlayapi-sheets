@@ -2,7 +2,7 @@
 
 **ParlayAPI account:** Free 1,000 credits a month, no card. Starter is $5 a month for 20,000 credits ([all plans](https://parlay-api.com/pricing)).
 
-**Already tracking a board?** [Check how many refreshes your remaining credits cover](#how-many-refreshes-are-left). Update your private copy of [Code.gs](Code.gs) to 1.2.3 and reload the sheet to get the new menu.
+**Already tracking a board?** [Check how many refreshes your remaining credits cover](#how-many-refreshes-are-left). Update your private copy of [Code.gs](Code.gs) to 1.2.4 and reload the sheet to get the new menu.
 
 **Start in your own sheet:** [install the kit](#install-about-2-minutes) (about 2 minutes) and type `=PARLAY_NBA_PREVIEW()`. No key needed.
 
@@ -10,9 +10,11 @@
 
 Choose **View price rows** to see individual prices and their reported market times, including rows that may lack a matching side. Download either layout as CSV from the same response. A missing pair cannot tell you why a quote is absent.
 
+**Two prices from the same book?** [See when a 42% prediction clears the break-even price](#check-a-moneyline-before-it-enters-your-model). Version 1.2.4 leaves a conflicting moneyline blank in the grid and skips it in the team lookup.
+
 **Tracking spreads?** [Compare two point spreads for the same team](#compare-point-spreads-in-google-sheets) on one board.
 
-**Tracking game totals?** [Compare Over 221.5 with Over 222.5 in a cell](#compare-game-totals-in-google-sheets). Try a fictional matchup without a key, then price your NBA refresh schedule. If your old copy reports no line when you search by team, update [Code.gs](Code.gs) to v1.2.3.
+**Tracking game totals?** [Compare Over 221.5 with Over 222.5 in a cell](#compare-game-totals-in-google-sheets). Try a fictional matchup without a key, then price your NBA refresh schedule. If your old copy reports no line when you search by team, update [Code.gs](Code.gs) to v1.2.4.
 
 **Did the price move or did the line change?** [Compare two NBA player points pages](https://jacobiusmakes.github.io/parlayapi-sheets/nba-prop-movement/) and download a CSV of matched prices. Try the fictional example first. Your saved pages stay in your browser.
 
@@ -182,6 +184,54 @@ Each fresh request for one league, one market and the US region costs one credit
 
 These are planning examples. You control refreshes. The formulas do not run on a timer. Cache hits can reduce calls, and other markets, retries or overlapping requests can add credits. Check your remaining allowance and [current plan limits](https://parlay-api.com/pricing). A fresh request can return the same price.
 
+## Check a moneyline before it enters your model
+
+Your model gives the Owls a 42% chance to win. North appears twice in one
+response, once at +150 and once at +110. Which quote should your sheet use?
+
+Taking +150 would put you above the 40% break-even mark. But the response
+doesn’t establish which North price to trust. Leave North blank for the Owls.
+South’s +125 needs 44.44%, so the same prediction falls short.
+
+**Try this in a blank sheet.** Paste these fictional results into A1. Split
+on tabs if the rows land in a single column.
+
+```text
+Matchup	Start (UTC)	Side	Best	Best Book	North	South
+Comets @ Owls	2027-01-08T23:00:00Z	Comets	-140	North	-140	-145
+Comets @ Owls	2027-01-08T23:00:00Z	Owls	125	South		125
+```
+
+In H2, paste the formula below, format it as a percentage and fill down to H3.
+It uses the American price in column D. You should see 58.33% and 44.44%.
+
+```
+=IF(ISNUMBER(D2),IF(D2>0,100/(D2+100),-D2/(100-D2)),"")
+```
+
+**Use one snapshot for every team.** [Install the kit](#install-about-2-minutes)
+in a private spreadsheet. Use a new tab called `Board` and put this in A1.
+
+```
+=PARLAY_ODDS("nba", "moneyline")
+```
+
+Without a key, this loads fictional games. For account data, set your key in
+the ParlayAPI menu. In a separate tab, change each `D2` in the formula above
+to `Board!D2` before filling down. That leaves room for more books and adds
+no API calls. Check the matchup and start whenever the board changes order.
+
+**Budget 20 nights of six hours each.** Allow one credit per fresh US NBA
+moneyline request, regardless of the number of teams in that response.
+
+- Every ten minutes uses 720 credits. [Start on Free with 1,000 credits a month](https://parlay-api.com/signup?utm_source=github&utm_medium=sheets_setup&utm_campaign=sheets_moneyline_check&utm_content=board_10m).
+- Every two minutes uses 3,600 credits. [Choose Starter at $5 a month for 20,000 credits](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=github&utm_medium=sheets_setup&utm_campaign=sheets_moneyline_check&utm_content=board_2m).
+
+These examples count checks from the start of each session up to, but excluding,
+the end. The formula sets no timer. [Estimate another schedule](https://parlay-api.com/cost)
+or [review your plan](https://parlay-api.com/dashboard/billing). Leave room for
+other calls and retries.
+
 ## Compare point spreads in Google Sheets
 
 The Owls win by five. Taking −4.5 would have won and taking −5.5 would have lost.
@@ -324,7 +374,7 @@ Pick a green fill and click Done. The rule compares each book with the Best pric
 ## Credits, quotas and being honest about limits
 
 - **What costs what.** The calculator endpoints are free and keyless. The live odds endpoint costs credits per fresh request (moneyline for one sport in one region costs 1 credit; the exact schedule is published at [`/v1/meta/credit-costs`](https://parlay-api.com/v1/meta/credit-costs)). The free tier includes 1,000 credits a month; paid tiers are listed at [parlay-api.com/pricing](https://parlay-api.com/pricing).
-- **Caching does the heavy lifting.** Responses are cached for about 60 seconds, and one board is one request, however many rows it spills. A board you refresh manually a few dozen times a day lives comfortably inside the free tier. A formula per cell hammering `PARLAY_BEST_LINE` for 200 teams would not; build boards with one `PARLAY_ODDS` spill instead.
+- **Reuse one board.** Each fresh board call costs the same regardless of row count. Refer to those rows from other cells. Independent formulas can fetch separately when they run together or when a large response skips the cache.
 - **Google's own quotas exist too.** Apps Script caps UrlFetch calls per day and custom function runtime at 30 seconds. The cache keeps normal use nowhere near those limits, but a sheet with hundreds of independent odds formulas can hit them. Symptoms and fixes are in [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 - **Data freshness.** With the 60 second cache, a board can be up to a minute behind the API. This kit is for line shopping and analysis, not for beating in-play markets from a spreadsheet.
 - **Check your own usage** any time at [`/v1/usage`](https://parlay-api.com/v1/usage) (needs your key) or on your dashboard.

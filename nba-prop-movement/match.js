@@ -95,12 +95,16 @@
     const a = prices(parse(first)), b = prices(parse(second)), pairs = [];
     for (const [k,q] of a) {
       const next = b.get(k);
-      if (!next || next.sid !== q.sid || next.tick < q.tick ||
-          (next.tick === q.tick && next.price !== q.price)) continue;
+      if (!next || next.sid !== q.sid || next.tick < q.tick) continue;
+      // American +100 and -100 both pay one unit per unit staked.
+      const even = Math.abs(q.price) === 100 && Math.abs(next.price) === 100;
+      const changed = q.price !== next.price && !even;
+      const advanced = next.tick > q.tick;
+      if (changed && !advanced) continue;
       const r = q.r;
       pairs.push({day:r.game_date, event:r.canonical_event_id, away:r.away_team, home:r.home_team,
         book:r.bookmaker, player:r.player, line:r.line, side:q.side,
-        earlier:q.price, later:next.price, changed:q.price !== next.price,
+        earlier:q.price, later:next.price, changed, advanced,
         reportedFirst:r.last_update, reportedLater:next.r.last_update});
     }
     pairs.sort((l,r) => Number(r.changed)-Number(l.changed));

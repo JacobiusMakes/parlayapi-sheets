@@ -140,6 +140,10 @@
     if (canPrice) target.value='100';
     if (clearInputs) first.value=second.value='';
     byId('output').hidden=true;
+    if (byId('update-check')) {
+      byId('update-check').hidden=true;
+      byId('updates').textContent='';
+    }
     cards.replaceChildren();
     byId('label').textContent=byId('hint').textContent='';
     byId('export').disabled=true;
@@ -182,6 +186,17 @@
       frag.append(card);
     }
     cards.replaceChildren(frag);
+    // A second file may repeat an earlier quote. Count sides, not independent book updates.
+    const updates=byId('update-check');
+    if (updates && result.pairs.every(p=>typeof p.advanced==='boolean')) {
+      const newer=result.pairs.filter(p=>p.advanced).length;
+      const even=result.pairs.some(p=>!p.changed && p.earlier!==p.later);
+      byId('updates').textContent='Later update time on '+newer+' of '+n+' matched '+(n===1?'side. ':'sides. ')+(newer
+          ? (newer-result.changed)+' with a later time kept the same payout.'
+          : 'Check the reported times before spending credits on more frequent requests.')+
+        (even?' +100 and −100 pay the same.':'');
+      updates.hidden=false;
+    }
     status(name+' · '+n+' comparable '+(n===1?'side':'sides')+' · '+result.changed+' changed · '+(n-result.changed)+' same');
     byId('label').textContent=demo?'Example result':'Matched prices';
     byId('hint').textContent=demo

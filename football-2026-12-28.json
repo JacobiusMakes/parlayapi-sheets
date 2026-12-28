@@ -1,0 +1,66 @@
+{
+  "observed_utc": "2026-12-28",
+  "scope": "Aggregate archive rows can include scores only. Moneyline bounds are game dates. Gaps, missing outcomes and differences in source availability are possible.",
+  "data": [
+    {
+      "league": "Liga MX",
+      "sport_key": "soccer_mexico_ligamx",
+      "source": "bet365",
+      "archive_rows": 241,
+      "first_moneyline_game_date": "2025-08-16",
+      "last_moneyline_game_date": "2026-03-23",
+      "archive_query": "https://parlay-api.com/v1/historical/coverage?sport_key=soccer_mexico_ligamx&source=bet365",
+      "price_query": "https://parlay-api.com/v1/historical/coverage?sport_key=soccer_mexico_ligamx&source=bet365&prices=true"
+    },
+    {
+      "league": "Liga MX",
+      "sport_key": "soccer_mexico_ligamx",
+      "source": "superbet",
+      "archive_rows": 81,
+      "first_moneyline_game_date": "2026-08-29",
+      "last_moneyline_game_date": "2026-12-14",
+      "archive_query": "https://parlay-api.com/v1/historical/coverage?sport_key=soccer_mexico_ligamx&source=superbet",
+      "price_query": "https://parlay-api.com/v1/historical/coverage?sport_key=soccer_mexico_ligamx&source=superbet&prices=true"
+    },
+    {
+      "league": "LaLiga",
+      "sport_key": "soccer_spain_la_liga",
+      "source": "bet365",
+      "archive_rows": 7987,
+      "first_moneyline_game_date": "2005-08-27",
+      "last_moneyline_game_date": "2026-11-08",
+      "archive_query": "https://parlay-api.com/v1/historical/coverage?sport_key=soccer_spain_la_liga&source=bet365",
+      "price_query": "https://parlay-api.com/v1/historical/coverage?sport_key=soccer_spain_la_liga&source=bet365&prices=true"
+    },
+    {
+      "league": "LaLiga",
+      "sport_key": "soccer_spain_la_liga",
+      "source": "superbet",
+      "archive_rows": 116,
+      "first_moneyline_game_date": "2026-08-27",
+      "last_moneyline_game_date": "2026-12-21",
+      "archive_query": "https://parlay-api.com/v1/historical/coverage?sport_key=soccer_spain_la_liga&source=superbet",
+      "price_query": "https://parlay-api.com/v1/historical/coverage?sport_key=soccer_spain_la_liga&source=superbet&prices=true"
+    },
+    {
+      "league": "Brasileirão Série A",
+      "sport_key": "soccer_brazil_campeonato",
+      "source": "bet365",
+      "archive_rows": 289,
+      "first_moneyline_game_date": "2025-08-16",
+      "last_moneyline_game_date": "2026-04-03",
+      "archive_query": "https://parlay-api.com/v1/historical/coverage?sport_key=soccer_brazil_campeonato&source=bet365",
+      "price_query": "https://parlay-api.com/v1/historical/coverage?sport_key=soccer_brazil_campeonato&source=bet365&prices=true"
+    },
+    {
+      "league": "Brasileirão Série A",
+      "sport_key": "soccer_brazil_campeonato",
+      "source": "superbet",
+      "archive_rows": 71,
+      "first_moneyline_game_date": "2026-08-29",
+      "last_moneyline_game_date": "2026-12-03",
+      "archive_query": "https://parlay-api.com/v1/historical/coverage?sport_key=soccer_brazil_campeonato&source=superbet",
+      "price_query": "https://parlay-api.com/v1/historical/coverage?sport_key=soccer_brazil_campeonato&source=superbet&prices=true"
+    }
+  ]
+}

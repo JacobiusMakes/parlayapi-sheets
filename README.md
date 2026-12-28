@@ -56,6 +56,11 @@ If you are choosing a data source before connecting this kit, [open the sports-d
 
 ## Check the archive before requesting prices
 
+In the December 28, 2026 archive, one book had 241 Liga MX rows ending in March. A second had just 81 and reached December. Check six date ranges and rerun the lookups in Sheets.
+
+- [Cuotas históricas de Liga MX y LaLiga en Google Sheets](https://jacobiusmakes.github.io/parlayapi-sheets/es/cuotas-historicas-liga-mx/)
+- [Odds históricas do Brasileirão Série A no Google Sheets](https://jacobiusmakes.github.io/parlayapi-sheets/pt-br/odds-historicas-brasileirao/)
+
 [Check the table-tennis archive in your browser](https://jacobiusmakes.github.io/parlayapi-sheets/archive-coverage/). The lookup reports rows and game dates for the requested sport and optional source. A zero applies to that archive filter. A positive count can include result-only rows and gaps between dates. Current odds availability needs a separate check.
 
 After installing the kit, enter either formula in an empty cell with room for five columns and two rows. Each uses the public archive lookup even if the sheet already has an API key.

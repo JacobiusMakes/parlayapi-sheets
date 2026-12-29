@@ -89,18 +89,25 @@
       const reserve = reserveField.valueAsNumber;
       const badDays = !daysField.validity.valid || !Number.isInteger(days) || days < 1 || days > 31;
       const badReserve = !reserveField.validity.valid || !Number.isInteger(reserve) ||
-        reserve < 0 || reserve > plan.balance;
+        reserve < 0 || reserve > eventLimits.balance[1];
       daysField.setAttribute('aria-invalid', String(badDays));
       reserveField.setAttribute('aria-invalid', String(badReserve));
       const error = badDays ? 'Enter 1 to 31 whole days.'
-        : badReserve ? 'Set aside a whole number from 0 to ' + fmt(plan.balance) + '.' : '';
+        : badReserve ? 'Set aside a whole number from 0 to ' + fmt(eventLimits.balance[1]) + '.' : '';
       input('pace-error').textContent = error;
       input('pace-error').hidden = !error;
       input('plan').hidden = Boolean(error);
       input('export').disabled = true;
       if (error) return;
-      const result = dailyPlan(plan, days, reserve);
       showEventMonth(plan, days, reserve);
+      if (reserve > plan.balance) {
+        input('plan').hidden = true;
+        input('pace-error').textContent = 'Your reserve is ' + quantity(reserve - plan.balance) +
+          ' above your balance. Pause requests. The monthly estimate below uses a fresh allowance.';
+        input('pace-error').hidden = false;
+        return;
+      }
+      const result = dailyPlan(plan, days, reserve);
       const dayText = days === 1 ? 'one day' : fmt(days) + ' days';
       const bar = input('days-bar');
       bar.replaceChildren();
@@ -237,8 +244,14 @@
   // Price the original request across the selected days. The capped CSV
   // continues to use the current balance, even when zero passes fit.
   function eventMonth(plan, days, reserve, referrer) {
-    const {lap} = dailyPlan(plan, days, reserve);
-    const usage = lap * plan.passes * days;
+    // The reserve must fit the new month. Only dailyPlan and the CSV spend
+    // from the current balance, which may already be exhausted.
+    const {total: perDay} = eventCost(plan);
+    if (!Number.isInteger(days) || days < 1 || days > 31 ||
+        !Number.isInteger(reserve) || reserve < 0 || reserve > eventLimits.balance[1]) {
+      throw new RangeError('Invalid days or reserve');
+    }
+    const usage = perDay * days;
     const total = usage + reserve;
     const level = monthlyTiers.find(row => row[1] >= total);
     if (!level) return {usage, total, rate:null};
@@ -248,7 +261,7 @@
       ...(usd ? {tier, billing_interval:'month'} : {}),
       utm_source:'github_pages', utm_medium:'spreadsheet_tool',
       utm_campaign:'single_event_budget',
-      utm_content:referralLabel(referrer) + 'requested_' + tier
+      utm_content:referralLabel(referrer) + (reserve > plan.balance ? 'fresh_' : 'requested_') + tier
     });
     return {usage, total, rate:{name, allowance, usd, spare:allowance - total, url}};
   }

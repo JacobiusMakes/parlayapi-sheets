@@ -8,7 +8,7 @@
   <meta name="description" content="Compare monthly costs for two NBA props polling schedules. Estimate credits per page or event and export your checks to Google Sheets or Excel. No key needed.">
   <link rel="canonical" href="https://jacobiusmakes.github.io/parlayapi-sheets/nba-props-budget/">
   <link rel="stylesheet" href="plan.css?v=events2">
-  <script src="plan.js?v=events2" defer></script>
+  <script src="plan.js?v=reserve3" defer></script>
 </head>
 <body>
 <main>
@@ -48,7 +48,7 @@
         <button id="event-reset" type="button">Restore example</button>
         <section class="pace" id="event-pace" hidden aria-labelledby="pace-title">
           <h3 id="pace-title">Save enough for tomorrow</h3>
-          <p>Give each active day the same limit. Include today and only count days before your credits reset. Set aside credits for other requests first.</p>
+          <p>Include today and count days before your reset. If you need more credits for other work than you have left, you can still price the full schedule below.</p>
           <fieldset>
             <legend>Split the balance</legend>
             <label>Active days<input type="number" step="1" inputmode="numeric" min="1" max="31" value="7" id="event-days"></label>
@@ -77,7 +77,7 @@
             <a class="cta" id="event-signup" hidden></a>
             <a href="https://parlay-api.com/dashboard/billing">Manage existing plan</a>
           </div>
-          <p class="small">The signup link labels the event estimate and plan. A Google home or search referral adds a Google label. Your numbers and search words stay out of the link.</p>
+          <p class="small">The signup link labels the plan and whether you used the fresh allowance comparison when your reserve could not fit. A Google home or search referral adds a Google label. Your numbers and search words stay out of the link.</p>
         </section>
       </div>
       <p id="python-stop"><strong>How do I stop a Python loop at the daily limit?</strong> <a href="https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/event-budget">Use the CSV with this Python example</a>. It counts full passes across restarts, starting today in UTC. In the offline demo, two passes fit and the third stops before the first game. Only calls you wrap share that local limit.</p>

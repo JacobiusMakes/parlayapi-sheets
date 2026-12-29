@@ -74,7 +74,7 @@ function verifyEvent(plan,days,reserve,referrer,source) {
   assert.deepEqual(Object.fromEntries(link.searchParams),{
     ...(usd ? {tier,billing_interval:'month'} : {}),
     utm_source:'github_pages',utm_medium:'spreadsheet_tool',utm_campaign:'single_event_budget',
-    utm_content:source+'requested_'+tier
+    utm_content:source+(reserve>plan.balance?'fresh_':'requested_')+tier
   });
 }
 for (const days of [1,7,20,31]) for (const balance of [0,1000,10000000]) {
@@ -101,6 +101,18 @@ for (const [,cap] of tiers) {
 assert.equal(eventMonth(example,7,0,'').total,7168);
 assert.equal(eventMonth({...example,markets:1,regions:1},7,0,'').rate.name,'Free');
 assert.throws(()=>eventMonth(example,0,0,''),RangeError);
-assert.throws(()=>eventMonth(example,7,1001,''),RangeError);
+// A monthly plan can fund a reserve that today's balance cannot cover.
+const {dailyCsv,dailyPlan} = require('../nba-props-budget/plan');
+for (const balance of [0,80,104,1000]) {
+  const plan = {...example,balance};
+  verifyEvent(plan,7,104,home,'gref_');
+  verifyEvent(plan,7,1001,'','');
+  assert.equal(eventMonth(plan,7,104,'').total,7272);
+  assert.throws(()=>dailyCsv(plan,7,1001),RangeError);
+  assert.throws(()=>dailyPlan(plan,7,1001),RangeError);
+}
+for (const bad of [-1,0.5,10000001,Infinity,NaN,undefined,'0',null]) {
+  assert.throws(()=>eventMonth(example,7,bad,''),RangeError);
+}
 assert.throws(()=>eventMonth({...example,games:0},7,0,''),RangeError);
 console.log(cases+' event schedule and signup checks passed');

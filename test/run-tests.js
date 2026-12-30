@@ -551,6 +551,58 @@ test('PARLAY_KELLY validates probability and bankroll before any fetch', () => {
   assert.strictEqual(fetchLog.length, 0, 'no HTTP call should have happened');
 });
 
+test('1X2 keeps the draw with no network call, including decimal inputs', () => {
+  const g = context.PARLAY_DEVIG('+410', 330, -165);
+  assert.strictEqual(g.length, 5);
+  assert.ok(g.every(row => row.length === 5));
+  assert.strictEqual(g[1][3], 0.1865);
+  assert.strictEqual(g[2][3], 0.2212);
+  assert.strictEqual(g[3][3], 0.5923);
+  assert.strictEqual(g[4][2], 0.0513);
+  assert.strictEqual(g[1][4], 436);
+  const d = context.PARLAY_DEVIG(5.10, 4.30, 1 + 100/165);
+  for (let j = 1; j <= 3; j++) assert.deepStrictEqual(d[j].slice(2), g[j].slice(2));
+  assert.strictEqual(fetchLog.length, 0);
+});
+
+test('one EPL board feeds all three prices to the guide without a second request', () => {
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  const path = '/v1/sports/soccer_epl/odds?regions=us&markets=h2h&oddsFormat=american';
+  const fixture = [{home_team:'Everton', away_team:'Manchester City', commence_time:'2026-12-30T20:00:00Z',
+    bookmakers:[{key:'fanduel',title:'FanDuel',markets:[{key:'h2h',outcomes:[
+      {name:'Manchester City',price:-165},{name:'Everton',price:410},{name:'Draw',price:330}
+    ]}]}]}];
+  route(path, 200, JSON.stringify(fixture));
+  const grid = context.PARLAY_ODDS('epl', 'moneyline');
+  const price = name => grid.slice(1).find(row => row[2] === name)[3];
+  const result = context.PARLAY_DEVIG(price('Everton'), price('Draw'), price('Manchester City'));
+  assert.strictEqual(result[1][3], 0.1865);
+  assert.strictEqual(fetchLog.length, 1);
+  assert.strictEqual(fetchLog[0].url, 'https://parlay-api.com' + path);
+  assert.strictEqual(fetchLog[0].headers['X-API-Key'], 'fixture-only');
+});
+
+test('a third price changes the result and the output keeps the input order', () => {
+  const g = context.PARLAY_DEVIG(410, -165, 330);
+  assert.strictEqual(g[1][3], 0.1865);
+  assert.strictEqual(g[3][3], 0.2212);
+  assert.ok(context.PARLAY_DEVIG(410, -165, 200)[1][3] < g[1][3]);
+  assert.strictEqual(fetchLog.length, 0);
+});
+
+test('incomplete or ambiguous three-outcome input never falls back to a pair', () => {
+  for (const value of ['', null, undefined, 0, 1, -5, 'N/A', '+5', '2+0', [[330]], true, Infinity]) {
+    for (let i = 0; i < 3; i++) {
+      const args = [410, 330, -165];
+      args[i] = value;
+      assert.throws(() => context.PARLAY_DEVIG(...args), /price/);
+    }
+  }
+  assert.throws(() => context.PARLAY_DEVIG(410, 330, -165, 200), /two or three/);
+  assert.throws(() => context.PARLAY_DEVIG([[410, 330, -165]]), /two or three/);
+  assert.strictEqual(fetchLog.length, 0);
+});
+
 test('PARLAY_DEVIG builds a consistent no-vig table from the recorded response', () => {
   route('/v1/calc/edge', 200, fixture('calc_edge_devig.json'));
   const grid = context.PARLAY_DEVIG(-108, -112);

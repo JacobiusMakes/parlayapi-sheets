@@ -11,7 +11,7 @@
  *   =PARLAY_NBA_PREVIEW()                  one public NBA moneyline sample, no key
  *   =PARLAY_ODDS(sport, market)            full odds board, books across columns
  *   =PARLAY_BEST_LINE(team, [sport])       best available price for a team
- *   =PARLAY_DEVIG(oddsA, oddsB)            remove the vig, get fair odds
+ *   =PARLAY_DEVIG(oddsA, oddsB, [oddsC])   two or three outcomes
  *   =PARLAY_KELLY(bankroll, odds, prob)    Kelly criterion stake sizing
  *   =PARLAY_HEDGE(stake, odds, hedgeOdds)  hedge calculator
  *   =PARLAY_FREEBET(amount, odds, hedgeOdds) free bet conversion
@@ -19,7 +19,7 @@
  *
  * Without an API key PARLAY_ODDS and PARLAY_BEST_LINE use the ParlayAPI sandbox
  * (synthetic demo data, clearly labeled). The calculator functions
- * (DEVIG, KELLY, HEDGE, FREEBET) hit keyless endpoints and never
+ * (DEVIG, KELLY, HEDGE, FREEBET) run locally or through keyless endpoints and never
  * use a key or spend credits.
  *
  * With a free API key (parlay-api.com, 1,000 credits a month, no
@@ -40,7 +40,7 @@ var PARLAY_CACHE_MAX_BYTES_ = 90000; // CacheService values cap at 100 KB; skip 
 var PARLAY_KEY_PROP_ = 'PARLAY_API_KEY';
 var PARLAY_GEN_PROP_ = 'PARLAY_CACHE_GEN';
 var PARLAY_SETTINGS_SHEET_ = 'ParlaySettings';
-var PARLAY_VERSION_ = '1.2.4';
+var PARLAY_VERSION_ = '1.3.0';
 
 // Friendly names -> live API sport keys.
 var PARLAY_SPORT_ALIASES_ = {
@@ -705,18 +705,41 @@ function PARLAY_BEST_LINE(team, sport, market, refresh) {
 }
 
 /**
- * Remove the vig from a two-sided market and get the fair (no-vig)
- * probabilities and fair odds. Give it both sides of the same market,
- * ideally from a sharp book.
+ * Remove the margin from one complete market at a single book.
+ * Two prices use the keyless calculator. Three prices are normalized
+ * proportionally here because the edge endpoint only accepts a pair.
  *
- * Uses the keyless ParlayAPI calculator endpoint: free, no key, no credits.
- *
- * @param {*} oddsA Price on side A, American (-110, "+150") or decimal (1.91).
- * @param {*} oddsB Price on side B of the same market.
- * @return {Array<Array>} Table: implied prob, fair prob and fair odds for each side, plus the hold.
+ * @param {*} oddsA First price, American (-110, "+150") or decimal (1.91).
+ * @param {*} oddsB Second price, e.g. the draw in a home/draw/away market.
+ * @param {*} oddsC Optional third price, e.g. the away win.
+ * @return {Array<Array>} Implied and fair probabilities, fair odds and overround.
  * @customfunction
  */
-function PARLAY_DEVIG(oddsA, oddsB) {
+function PARLAY_DEVIG(oddsA, oddsB, oddsC) {
+  if (arguments.length === 3) {
+    var prices = [oddsA, oddsB, oddsC];
+    var implied = prices.map(function (value) {
+      var text = String(value).trim().replace(/^−/, '-');
+      if ((typeof value !== 'number' && typeof value !== 'string') ||
+          !/^[+-]?\d+(?:\.\d+)?$/.test(text) || !isFinite(Number(text)) ||
+          (/^[+-]/.test(text) ? Math.abs(Number(text)) < 100 : Number(text) <= 1)) {
+        throw new Error('ParlayAPI: enter all three prices in separate cells. Use 410, 330, -165 or decimal odds above 1.');
+      }
+      return parlayImpliedProb_(text);
+    });
+    var total = implied[0] + implied[1] + implied[2];
+    var rows = [['Side', 'Odds', 'Implied Prob', 'Fair Prob', 'Fair Odds (American)']];
+    implied.forEach(function (prob, index) {
+      var fair = prob / total;
+      rows.push(['ABC'[index], String(prices[index]), parlayRound_(prob, 4),
+        parlayRound_(fair, 4), parlayDecimalToAmerican_(1 / fair)]);
+    });
+    rows.push(['Overround', '', parlayRound_(total - 1, 4), '', '']);
+    return rows;
+  }
+  if (arguments.length !== 2) {
+    throw new Error('ParlayAPI: supply two or three separate prices from one complete market.');
+  }
   var a = parlayOddsParam_(oddsA);
   var b = parlayOddsParam_(oddsB);
   var r = parlayFetchJson_('/v1/calc/edge?odds=' + encodeURIComponent(a) +
@@ -1001,6 +1024,7 @@ function parlayMenuHelp() {
     '=PARLAY_ODDS("nba", "moneyline")\n' +
     '=PARLAY_BEST_LINE("Lakers", "nba")\n' +
     '=PARLAY_DEVIG(-108, -112)\n' +
+    '=PARLAY_DEVIG(410, 330, -165)  Home / Draw / Away\n' +
     '=PARLAY_KELLY(1000, -110, 0.55)\n' +
     '=PARLAY_STATUS()\n\n' +
     'Docs and template: github.com/JacobiusMakes/parlayapi-sheets\n' +

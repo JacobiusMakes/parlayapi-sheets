@@ -2,7 +2,9 @@
 
 **ParlayAPI account:** Free 1,000 credits a month, no card. Starter is $5 a month for 20,000 credits ([all plans](https://parlay-api.com/pricing)).
 
-**Already tracking a board?** [Check how many refreshes your remaining credits cover](#how-many-refreshes-are-left). Update your private copy of [Code.gs](Code.gs) to 1.2.4 and reload the sheet to get the new menu.
+**Does your football model count the draw?** [Run a three-price check](#remove-the-margin-from-1x2-odds). The Everton estimate drops from 23.95% to 18.65% when the draw goes back in. Version 1.3.0 reads all three prices. If you previously passed a third price, update the script and recalculate those rows.
+
+**Already tracking a board?** [Check how many refreshes your remaining credits cover](#how-many-refreshes-are-left). Update your private copy of [Code.gs](Code.gs) to 1.3.0 and reload the sheet to get the new menu.
 
 **Start in your own sheet:** [install the kit](#install-about-2-minutes) (about 2 minutes) and type `=PARLAY_NBA_PREVIEW()`. No key needed.
 
@@ -14,7 +16,7 @@ Choose **View price rows** to see individual prices and their reported market ti
 
 **Tracking spreads?** [Compare two point spreads for the same team](#compare-point-spreads-in-google-sheets) on one board.
 
-**Tracking game totals?** [Compare Over 221.5 with Over 222.5 in a cell](#compare-game-totals-in-google-sheets). Try a fictional matchup without a key, then price your NBA refresh schedule. If your old copy reports no line when you search by team, update [Code.gs](Code.gs) to v1.2.4.
+**Tracking game totals?** [Compare Over 221.5 with Over 222.5 in a cell](#compare-game-totals-in-google-sheets). Try a fictional matchup without a key, then price your NBA refresh schedule. If your old copy reports no line when you search by team, update [Code.gs](Code.gs) to v1.3.0.
 
 **Did the price move or did the line change?** [Compare two NBA player points pages](https://jacobiusmakes.github.io/parlayapi-sheets/nba-prop-movement/) and download a CSV of matched prices. Try the fictional example first. Your saved pages stay in your browser.
 
@@ -93,12 +95,13 @@ After installing the kit, try one formula in an empty cell:
 | `=PARLAY_ARCHIVE_COVERAGE("table_tennis")` | Archive row count and first and last game dates for one sport |
 | `=PARLAY_STATUS()` | Confirms install, shows demo vs live mode |
 | `=PARLAY_ODDS("nba")` | A full odds board (demo data until you add a key) |
+| `=PARLAY_DEVIG(410, 330, -165)` | Proportional no-vig estimates for home, draw and away |
 | `=PARLAY_DEVIG(-108, -112)` | Fair no-vig probabilities and fair odds for a two-sided market |
 | `=PARLAY_KELLY(1000, -110, 0.55)` | Recommended stake from a $1,000 bankroll at -110 with a 55% win estimate |
 | `=PARLAY_HEDGE(100, "+250", -140)` | How much to hedge and what profit that locks in |
 | `=PARLAY_FREEBET(50, "+300", -360)` | How to convert a $50 free bet into guaranteed cash |
 
-The calculator functions (`DEVIG`, `KELLY`, `HEDGE`, `FREEBET`) call keyless ParlayAPI endpoints. They are free, never use your key, and never spend credits, whether or not you set one.
+The calculator functions (`DEVIG`, `KELLY`, `HEDGE`, `FREEBET`) use keyless endpoints or run locally. They are free, never use your key, and never spend credits, whether or not you set one.
 
 Without a key, the odds functions (`PARLAY_ODDS`, `PARLAY_BEST_LINE`) return **synthetic sandbox data** so you can build and test your sheet. Demo output is clearly labeled `[DEMO DATA]` in the header, and the demo covers a small set of sports (nba, nfl, mlb, nhl, epl, tennis) with fictional prices. Some demo responses include only moneylines. It invents games for those sports all year, so a demo board does not show which sports are in season. Do not bet off demo numbers; they are fake by design.
 
@@ -313,11 +316,31 @@ For `"totals"`, enter either team to compare full-game totals. Enter `"Over"` or
 
 Passing `sport` is strongly recommended. With an account key, an unspecified sport scans NFL, NBA, MLB and NHL in order until a match. Each fresh account request can spend credits. The fictional sandbox also includes EPL and tennis in its scan list. A failed request stops the scan and shows the error.
 
+### Remove the margin from 1X2 odds
+
+Copy [Code.gs](Code.gs) into your private sheet under **Extensions → Apps Script**, save and reload. Leave five rows and five columns clear. Try this saved FanDuel example from December 28, 2026 at 03:13 UTC.
+
+```
+=PARLAY_DEVIG(410,330,-165)
+```
+
+Rows A, B and C follow the order of the inputs. Format the Fair Prob column as percentages with two decimal places.
+
+* Everton +410 → 18.65%
+* Draw +330 → 22.12%
+* Manchester City −165 → 59.23%
+
+For your own match use `=PARLAY_DEVIG(B2,C2,D2)` with home, draw and away from one book, the same snapshot and the same settlement rules. Use semicolons if your locale requires them. The three-price calculation runs locally without a key. It divides each implied probability by their sum. This is one way to allocate the margin. The result is a market estimate.
+
+Earlier versions ignored a third argument. With just the two teams, Everton comes out at 23.95% **conditional on a winner**. If any 1X2 price is missing, skip the row. Never treat a missing draw as a two-way market.
+
+For another match, use `=PARLAY_ODDS("epl","moneyline")` on a separate tab. A private account key requests the US board. Without one you get fictional data. Only use complete rows from the same book. [Estimate a monthly board budget](https://jacobiusmakes.github.io/parlayapi-sheets/#three-prices).
+
 ### `=PARLAY_DEVIG(oddsA, oddsB)`
 
 Give it both sides of the same market (ideally from a sharp book) and it removes the vig using ParlayAPI's no-vig calculator. Returns a table with implied probability, fair probability and fair American odds for each side, plus the hold. Format the probability cells as percentages and they read naturally.
 
-Odds can be American (`-110`, `"+150"`) or decimal (`1.91`) in every function.
+For these calculations enter American odds such as `-110` or `150`, or decimal odds such as `1.91`. The kit treats magnitudes of 100 and above as American.
 
 ### `=PARLAY_KELLY(bankroll, odds, prob, [fraction], [details])`
 

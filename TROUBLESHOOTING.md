@@ -36,7 +36,7 @@ Some fictional boards have only moneylines. To test spreads without a key, [past
 
 ### A spread is missing or the team lookup disagrees with my board
 
-Update your private copy of Code.gs to 1.2.4 and reload the sheet. Earlier versions could keep just the last spread block on the grid while the team lookup searched every block. Compare the same game, signed point and snapshot. A blank cell can also mean the book supplied no valid quote or conflicting prices for the selection. If no book has an unambiguous price, the row is omitted.
+Update your private copy of Code.gs to 1.3.0 and reload the sheet. Earlier versions could keep just the last spread block on the grid while the team lookup searched every block. Compare the same game, signed point and snapshot. A blank cell can also mean the book supplied no valid quote or conflicting prices for the selection. If no book has an unambiguous price, the row is omitted.
 
 ### Odds look stale
 
@@ -46,7 +46,7 @@ Two things stack: the kit caches responses for up to 60 seconds, and Sheets only
 
 A blank means the board had no usable price there. For spreads and totals, check the exact line first. Over 221.5 and Over 222 get separate rows. For moneylines, a missing or invalid price can leave a blank, as can conflicting prices from the same book for the same side in one game.
 
-If the grid and team lookup disagree, [update Code.gs](Code.gs) to 1.2.4 and reload the sheet. Older copies could show the last price on the board and the highest price in the lookup. Two requests can still return different snapshots. [Calculate break-even percentages from one board](https://github.com/JacobiusMakes/parlayapi-sheets#check-a-moneyline-before-it-enters-your-model) to keep the comparison consistent.
+If the grid and team lookup disagree, [update Code.gs](Code.gs) to 1.3.0 and reload the sheet. Older copies could show the last price on the board and the highest price in the lookup. Two requests can still return different snapshots. [Calculate break-even percentages from one board](https://github.com/JacobiusMakes/parlayapi-sheets#check-a-moneyline-before-it-enters-your-model) to keep the comparison consistent.
 
 ### `no upcoming ... odds returned for that sport right now`
 
@@ -98,3 +98,7 @@ Working as intended: at your inputs the bet has no edge, so Kelly says pass. Ask
 ## Still stuck?
 
 Open an issue: https://github.com/JacobiusMakes/parlayapi-sheets/issues. Include the exact formula, the exact error text (hover the `#ERROR!` cell), and whether `=PARLAY_STATUS()` says demo or live. API-side docs live at https://parlay-api.com/docs.
+
+## My 1X2 calculation only shows A and B
+
+Earlier versions of PARLAY_DEVIG accepted a pair. A third argument could be ignored. In your private sheet replace the kit with [Code.gs](Code.gs) v1.3.0, save, reload and re-enter the formula. Leave five rows and five columns free. Use one argument per outcome, such as `=PARLAY_DEVIG(B2,C2,D2)`. Check for an A, B and C row before using the result. Two arguments still calculate a two-sided market.

@@ -52,8 +52,26 @@
  <p><a href="https://docs.google.com/spreadsheets/d/1SsyR_17CCVkrwuzmt_BD57pOOvFDIFJ0SVhQXyh-_pg/edit">Open the moneyline worksheet in Google Sheets</a> and choose <strong>File → Make a copy</strong>, or <a href="https://docs.google.com/spreadsheets/d/1SsyR_17CCVkrwuzmt_BD57pOOvFDIFJ0SVhQXyh-_pg/export?format=xlsx">download it for Excel</a>. Paste a price in column A, rows 7–18, to see decimal odds, break-even percentage and net profit. The formulas work without an API key or Apps Script.</p>
 <section id="account-recovery">
 <h2>Already have a Sheets account key?</h2>
-<p>Update your private copy of <a href="https://github.com/JacobiusMakes/parlayapi-sheets/blob/main/Code.gs">Code.gs to 1.3.2</a>. Preserve your custom changes, save and reload. Older versions could display invoice links in formula errors. Keep old error text and screenshots private.</p>
+<p>Update your private copy of <a href="https://github.com/JacobiusMakes/parlayapi-sheets/blob/main/Code.gs">Code.gs to 1.3.3</a>. Preserve your custom changes, save and reload. Versions before 1.3.2 could display invoice links in formula errors. Keep old error text and screenshots private.</p>
 <p>If a formula asks you to review billing, open <a href="https://parlay-api.com/dashboard/billing">billing for the existing account</a> privately. For a credit limit, pause refreshes and check the balance in the ParlayAPI menu. For HTTP 429, wait before refreshing.</p>
+</section>
+<section id="two-boards">
+<h2>Hockey and basketball on the same night</h2>
+<p>Try one formula per league in two empty tabs of a private sheet. Without a key, both use fictional data. With a key, they request US-region moneylines. <a href="https://parlay-api.com/tools/nhl-odds-canada">Check a Canadian matchup first</a>. A Toronto game alone tells you nothing about local book availability.</p>
+<pre><code>=PARLAY_ODDS("nhl")
+=PARLAY_ODDS("nba")</code></pre>
+<p>On 20 evenings in a month, 36 checks per evening cost 720 credits for one league or 1,440 for both, assuming one billed request per board each time. Budget separately for other formulas and retries. These formulas do not set a timer.</p>
+<p><a href="https://parlay-api.com/signup?utm_source=github_pages&amp;utm_medium=sheets_guide&amp;utm_campaign=sheets_hockey_pair_ca&amp;utm_content=free">Free · 1,000 credits</a> · <a href="https://parlay-api.com/signup?tier=starter&amp;billing_interval=month&amp;utm_source=github_pages&amp;utm_medium=sheets_guide&amp;utm_campaign=sheets_hockey_pair_ca&amp;utm_content=starter">Starter · 20,000 credits per month</a></p>
+<p>Switching keys? Let the current calculation finish. Version 1.3.3 keeps each formula in its starting mode. After a change, refresh both boards before using the prices together.</p>
+</section>
+<section lang="fr-CA" id="deux-ligues">
+<h2>La LNH et la NBA dans la même feuille</h2>
+<p>Dans deux onglets vides d’une feuille privée, saisissez une formule par onglet. Sans clé, les cotes sont fictives. Avec votre clé, les deux formules utilisent le groupe américain. <a href="https://parlay-api.com/tools/cotes-lnh">Vérifiez les cotes d’un match de la LNH</a> et la présence de votre opérateur.</p>
+<pre><code>=PARLAY_ODDS("nhl")
+=PARLAY_ODDS("nba")</code></pre>
+<p>À raison de 36 vérifications par soir pendant 20 soirs dans le mois, comptez 720 crédits pour une ligue ou 1 440 pour les deux, à une requête facturée par ligue et par passage. Prévoyez aussi les autres appels et les relances. Les formules ne programment aucun appel.</p>
+<p><a href="https://parlay-api.com/signup?utm_source=github_pages&amp;utm_medium=sheets_guide&amp;utm_campaign=sheets_hockey_pair_qc&amp;utm_content=free">Gratuit · 1 000 crédits</a> · <a href="https://parlay-api.com/signup?tier=starter&amp;billing_interval=month&amp;utm_source=github_pages&amp;utm_medium=sheets_guide&amp;utm_campaign=sheets_hockey_pair_qc&amp;utm_content=starter">Starter · 20 000 crédits par mois</a></p>
+<p>La version 1.3.3 conserve le mode choisi au début du calcul. Avant de changer de clé, attendez la fin du calcul. Actualisez ensuite les deux tableaux.</p>
 </section>
 <h2 id="premier-league">Why did Arsenal disappear when I added a key?</h2>
 <p>The demo can find Arsenal in a fictional match. With a key, a team lookup without a sport searches only NFL, NBA, MLB and NHL. That can cost four credits without checking a single Premier League game.</p>
@@ -63,7 +81,7 @@
 <p>For 20 evenings of four hours each, five-minute checks take <a href="https://parlay-api.com/signup?utm_source=github_pages&amp;utm_medium=sheets_guide&amp;utm_campaign=sheets_epl_scope&amp;utm_content=free">960 credits on Free</a>. Every minute takes <a href="https://parlay-api.com/signup?tier=starter&amp;billing_interval=month&amp;utm_source=github_pages&amp;utm_medium=sheets_guide&amp;utm_campaign=sheets_epl_scope&amp;utm_content=starter">4,800 credits on Starter ($5/month)</a>. This assumes a fresh request each time. The formula doesn’t schedule checks. Already signed in? <a href="https://parlay-api.com/pricing">Compare plans</a>.</p>
 <h2 id="three-prices">Why does Everton drop from 23.95% to 18.65%?</h2>
 <p>FanDuel had Everton at +410, the draw at +330 and Manchester City at −165 on December 28, 2026 at 03:13 UTC. Using only the teams gives Everton 23.95% conditional on a winner. Keep the draw and the estimate falls to <strong>18.65%</strong>.</p>
-<p>In a private Google Sheet, save <a href="https://github.com/JacobiusMakes/parlayapi-sheets/blob/main/Code.gs">Code.gs v1.3.2</a> under Extensions → Apps Script. Versions before 1.3.0 could ignore the third argument. Leave a 5 × 5 space and enter</p>
+<p>In a private Google Sheet, save <a href="https://github.com/JacobiusMakes/parlayapi-sheets/blob/main/Code.gs">Code.gs v1.3.3</a> under Extensions → Apps Script. Versions before 1.3.0 could ignore the third argument. Leave a 5 × 5 space and enter</p>
 <pre><code>=PARLAY_DEVIG(410,330,-165)</code></pre>
 <p>Read Fair Prob in order (home, draw, away). The formula divides each implied probability by the sum of all three. It runs locally without a key. Skip games with a missing price.</p>
 <p>For another match try <code>=PARLAY_ODDS("epl","moneyline")</code> on a separate tab. Without a key the data is fictional. With your own key, check one book for all three outcomes on the US board.</p>

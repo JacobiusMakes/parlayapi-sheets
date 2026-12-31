@@ -1047,6 +1047,49 @@ test('different arguments produce different cache entries', () => {
   assert.strictEqual(fetchLog.length, 2);
 });
 
+for (const action of ['remove', 'add', 'replace']) {
+  test('one odds lookup keeps its original mode and credential on ' + action, () => {
+    const initial = action === 'add' ? null : 'dummy-initial';
+    let reads = 0;
+    scriptProps.getProperty = k => k !== 'PARLAY_API_KEY' ? null :
+      (++reads === 1 ? initial : action === 'remove' ? null : 'dummy-later');
+    route('/odds?', 200, fixture('sandbox_odds_nba.json'));
+    const team = JSON.parse(fixture('sandbox_odds_nba.json'))[0].home_team;
+    const rows = context.PARLAY_BEST_LINE(team, 'nba');
+    assert.strictEqual(reads, 1);
+    assert.strictEqual(fetchLog.length, 1);
+    assert.strictEqual(fetchLog[0].url.includes('/sandbox/'), !initial);
+    assert.strictEqual(fetchLog[0].headers['X-API-Key'], initial || undefined);
+    assert.strictEqual(rows[0][0].includes('[DEMO DATA]'), !initial);
+    assert.ok(!JSON.stringify(rows).includes('dummy-'));
+  });
+}
+
+test('a menu change during a scan cannot populate the next account cache generation', () => {
+  scriptProps.setProperty('PARLAY_API_KEY', 'dummy-first');
+  const original = mockUrlFetchApp.fetch;
+  const events = fixture('sandbox_odds_nba.json');
+  const team = JSON.parse(events)[0].home_team;
+  route('americanfootball_nfl/', 200, '[]');
+  route('basketball_nba/', 200, events);
+  mockUrlFetchApp.fetch = (url, opts) => {
+    if (!fetchLog.length) {
+      scriptProps.setProperty('PARLAY_API_KEY', 'dummy-second');
+      context.parlayBumpCacheGen_();
+    }
+    return original(url, opts);
+  };
+  try {
+    context.PARLAY_BEST_LINE(team);
+    context.PARLAY_ODDS('nba');
+    assert.deepStrictEqual(fetchLog.map(c => c.headers['X-API-Key']),
+      ['dummy-first', 'dummy-first', 'dummy-second']);
+    assert.ok([...scriptCache._store.keys()].every(k => !k.includes('dummy-')));
+  } finally {
+    mockUrlFetchApp.fetch = original;
+  }
+});
+
 test('bumping the cache generation invalidates cached responses', () => {
   route('/v1/calc/kelly', 200, fixture('calc_kelly.json'));
   context.PARLAY_KELLY(1000, -110, 0.55);

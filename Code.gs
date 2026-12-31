@@ -40,7 +40,7 @@ var PARLAY_CACHE_MAX_BYTES_ = 90000; // CacheService values cap at 100 KB; skip 
 var PARLAY_KEY_PROP_ = 'PARLAY_API_KEY';
 var PARLAY_GEN_PROP_ = 'PARLAY_CACHE_GEN';
 var PARLAY_SETTINGS_SHEET_ = 'ParlaySettings';
-var PARLAY_VERSION_ = '1.3.2';
+var PARLAY_VERSION_ = '1.3.3';
 
 // Friendly names -> live API sport keys.
 var PARLAY_SPORT_ALIASES_ = {
@@ -438,12 +438,23 @@ function parlayHash_(s) {
   return h1.toString(36) + h2.toString(36) + s.length.toString(36);
 }
 
-function parlayCacheKey_(url, keyed) {
+function parlayGeneration_() {
   var gen = '0';
   try {
     gen = PropertiesService.getScriptProperties().getProperty(PARLAY_GEN_PROP_) || '0';
   } catch (e) { /* run cacheless */ }
-  return 'pav1:' + gen + ':' + (keyed ? 'k' : 'a') + ':' + parlayHash_(url);
+  return gen;
+}
+
+// Read the generation before the key. A menu change during a multi-sport
+// scan must not populate the next generation with the earlier key's results.
+function parlayBoardContext_() {
+  return {generation: parlayGeneration_(), key: parlayGetKey_()};
+}
+
+function parlayCacheKey_(url, board) {
+  var gen = board ? board.generation : parlayGeneration_();
+  return 'pav1:' + gen + ':' + (board && board.key ? 'k' : 'a') + ':' + parlayHash_(url);
 }
 
 // Formula errors are visible to readers of a shared spreadsheet. Classify
@@ -490,14 +501,13 @@ function parlayRefusal_(status, body, withKey) {
  * and large responses can still cost one request per formula. Reuse a
  * single board from ordinary spreadsheet formulas for a consistent snapshot.
  *
- * withKey=true attaches the stored key (X-API-Key header) when present.
- * Calculator endpoints are always called with withKey=false: they are
- * keyless and free, and this guarantees they can never spend credits.
+ * Only the odds formulas supply a board context. Public requests pass
+ * false and never read the private key.
  */
-function parlayFetchJson_(path, withKey) {
+function parlayFetchJson_(path, board) {
   var url = PARLAY_BASE_ + path;
-  var key = withKey ? parlayGetKey_() : null;
-  var cacheKey = parlayCacheKey_(url, !!key);
+  var key = board ? board.key : null;
+  var cacheKey = parlayCacheKey_(url, board);
   var cache = null;
 
   try {
@@ -520,7 +530,7 @@ function parlayFetchJson_(path, withKey) {
     throw new Error('ParlayAPI: network error. Check connectivity and the Google URL Fetch quota.');
   }
   if (code < 200 || code >= 300) {
-    throw new Error('ParlayAPI: ' + parlayRefusal_(code, body, withKey));
+    throw new Error('ParlayAPI: ' + parlayRefusal_(code, body, !!key));
   }
   var data;
   try {
@@ -591,21 +601,20 @@ function PARLAY_ARCHIVE_COVERAGE(sport, source) {
 }
 
 /** Fetch the odds payload for a sport, live when a key is set, sandbox otherwise. */
-function parlayFetchOdds_(sportInput, marketKey) {
-  var keyed = !!parlayGetKey_();
-  if (keyed) {
+function parlayFetchOdds_(sportInput, marketKey, board) {
+  if (board.key) {
     var liveKey = parlayResolveSport_(sportInput, false);
     return {
       demo: false,
       events: parlayFetchJson_('/v1/sports/' + encodeURIComponent(liveKey) +
-        '/odds?regions=us&markets=' + encodeURIComponent(marketKey) + '&oddsFormat=american', true)
+        '/odds?regions=us&markets=' + encodeURIComponent(marketKey) + '&oddsFormat=american', board)
     };
   }
   var sbKey = parlayResolveSport_(sportInput, true);
   return {
     demo: true,
     events: parlayFetchJson_('/v1/sandbox/sports/' + encodeURIComponent(sbKey) +
-      '/odds?markets=' + encodeURIComponent(marketKey) + '&oddsFormat=american', false)
+      '/odds?markets=' + encodeURIComponent(marketKey) + '&oddsFormat=american', board)
   };
 }
 
@@ -680,7 +689,7 @@ function parlayPreviewRows_(board) {
  */
 function PARLAY_ODDS(sport, market, refresh) {
   var marketKey = parlayResolveMarket_(market);
-  var res = parlayFetchOdds_(sport, marketKey);
+  var res = parlayFetchOdds_(sport, marketKey, parlayBoardContext_());
   return parlayOddsGrid_(res.events, marketKey, res.demo);
 }
 
@@ -700,7 +709,8 @@ function PARLAY_BEST_LINE(team, sport, market, refresh) {
     throw new Error('ParlayAPI: give me a team, e.g. =PARLAY_BEST_LINE("Lakers", "nba")');
   }
   var marketKey = parlayResolveMarket_(market);
-  var demo = !parlayGetKey_();
+  var board = parlayBoardContext_();
+  var demo = !board.key;
   var header = [['Side' + (demo ? ' [DEMO DATA]' : ''), 'Best Price', 'Book', 'Matchup', 'Start (UTC)']];
 
   var sportsToScan;
@@ -711,7 +721,7 @@ function PARLAY_BEST_LINE(team, sport, market, refresh) {
   }
 
   for (var i = 0; i < sportsToScan.length; i++) {
-    var res = parlayFetchOdds_(sportsToScan[i], marketKey);
+    var res = parlayFetchOdds_(sportsToScan[i], marketKey, board);
     var rows = parlayBestRows_(res.events, team, marketKey);
     if (rows.length > 0) return header.concat(rows);
   }

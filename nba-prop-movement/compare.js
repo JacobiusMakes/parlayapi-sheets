@@ -30,6 +30,8 @@
     return choice.selectedIndex<0 ? null : sides[Number(choice.value)];
   }
   const book=p=>p.book==='fanduel'?'FanDuel':'DraftKings';
+  const extended=byId('export-observed');
+  const market=p=>p.market==='player_points_alternate'?'Alternate points':'Points';
   function caption(p) {
     return p.player+' · '+(p.side==='over'?'Over':'Under')+' '+p.line;
   }
@@ -41,18 +43,19 @@
     if (!p) return;
     const top=node('div','');
     top.className='row';
-    top.append(node('b',book(p)+' · Points'),node('strong',(p.price>0?'+':'−')+Math.abs(p.price)));
+    top.append(node('b',book(p)+' · '+market(p)),node('strong',(p.price>0?'+':'−')+Math.abs(p.price)));
     preview.append(top,node('b',caption(p)),
       node('small',p.away+' at '+p.home+' · '+p.day),
       node('small','Game ID · '+p.event),
       node('small','Updated · '+reported(p.reported).replace(' UTC','\u00a0UTC')));
+    if (p.observed) preview.append(node('small','Observed · '+reported(p.observed)));
     byId('plan').hidden=Date.now()>=lastPossible(p) || !window.crypto?.getRandomValues;
   }
   function filter() {
     const query=search.value.trim().toLowerCase();
     const options=document.createDocumentFragment();
     sides.forEach((p,i)=>{
-      const title=caption(p)+' · '+book(p);
+      const title=caption(p)+' · '+book(p)+' · '+market(p);
       if (![title,p.away,p.home].join(' ').toLowerCase().includes(query)) return;
       const item=node('option',title+' · '+p.day+' · '+p.away+' at '+p.home);
       item.value=String(i);
@@ -147,6 +150,7 @@
     cards.replaceChildren();
     byId('label').textContent=byId('hint').textContent='';
     byId('export').disabled=true;
+    if (extended) extended.hidden=true;
     download=null;
   }
   function node(tag,txt) {
@@ -174,10 +178,15 @@
       const card=node('div',''), top=node('div','');
       card.className='card';
       top.className='row';
-      top.append(node('b',p.player+' · '+p.side+' '+p.line+' points'),
+      top.append(node('b',caption(p)+' · '+market(p)),
         node('strong',price(p.earlier)+' → '+price(p.later)+' · '+(p.changed?'Changed':'Same')));
       card.append(top,node('small',p.away+' at '+p.home+' · '+p.day+' · '+p.book+' · '+p.event),
         node('small','Earlier · '+reported(p.reportedFirst)),node('small','Later · '+reported(p.reportedLater)));
+      if (p.observedFirst || p.observedLater) {
+        const observed=v=>v?reported(v):'unknown';
+        card.append(node('small','Observed in file 1 · '+observed(p.observedFirst)),
+          node('small','Observed in file 2 · '+observed(p.observedLater)));
+      }
       if (canPrice) {
         const stake=node('div','');
         stake.className='stake';
@@ -205,6 +214,7 @@
     download={result,demo};
     updateStakes();
     byId('export').disabled=false;
+    if (extended) extended.hidden=!(model.observationExport && result.pairs.some(p=>p.observedFirst || p.observedLater));
     byId('output').hidden=false;
   }
   async function load() {
@@ -219,7 +229,7 @@
         const raw = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
         if (turn===generation) showFirst(model.inspectFirst(raw));
       } catch {
-        if (turn===generation) status('Could not read the first page. Check the format before making another request. Use an ungrouped NBA player_points array from FanDuel or DraftKings with at most 2,000 rows.',true);
+        if (turn===generation) status('Could not read the first page. Check the format before making another request. Use an ungrouped NBA points or alternate points array from FanDuel or DraftKings with at most 2,000 rows.',true);
       }
       return;
     }
@@ -233,23 +243,25 @@
       if (raw[0]===raw[1]) {status('These files are identical. Check that you chose two different snapshots.',true);return;}
       render(raw,false);
     } catch {
-      if (generation===turn) status('Could not compare. Choose ungrouped NBA player_points JSON arrays from FanDuel or DraftKings, up to 2,000 rows each. Check for malformed or duplicate fields.',true);
+      if (generation===turn) status('Could not compare. Choose ungrouped NBA points or alternate points JSON arrays from FanDuel or DraftKings, up to 2,000 rows each. Check for malformed or duplicate fields.',true);
     }
   }
   for (const field of [first,second]) field.addEventListener('change',load);
   byId('demo').addEventListener('click',()=>{clear(true);render(model.example(),true);});
   byId('clear').addEventListener('click',()=>{clear(true);status('Cleared. Start another comparison or try the example.');});
-  byId('export').addEventListener('click',()=>{
-    if (!download) return;
+  function exportFile(withObservations) {
+    if (!download || (withObservations && (!extended || extended.hidden))) return;
     const {result,demo}=download;
     const a=document.createElement('a');
-    a.download=demo?'fictional-nba-points.csv':'nba-points-comparison.csv';
-    a.href=URL.createObjectURL(new Blob([model.csv(result,demo)],{type:'text/csv;charset=utf-8'}));
+    a.download=withObservations?'nba-points-observations.csv':demo?'fictional-nba-points.csv':'nba-points-comparison.csv';
+    a.href=URL.createObjectURL(new Blob([model.csv(result,demo,withObservations)],{type:'text/csv;charset=utf-8'}));
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),30000);
-  });
+  }
+  byId('export').addEventListener('click',()=>exportFile(false));
+  if (extended) extended.addEventListener('click',()=>exportFile(true));
   addEventListener('pagehide',()=>{clear(true);status('Choose the earlier page first.');});
   clear(true);
   byId('instant').addEventListener('click',()=>{

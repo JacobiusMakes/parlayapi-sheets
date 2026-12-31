@@ -1,10 +1,12 @@
 # ParlayAPI for Google Sheets
 
+**Already using the kit?** Copy the latest [Code.gs](Code.gs) into your private Apps Script project, preserve your own edits, save and reload. Version 1.3.2 keeps raw API error messages and invoice links out of formula errors. Existing copies need this manual update. [How to recover from an account error](TROUBLESHOOTING.md#account-recovery).
+
 **ParlayAPI account:** Free 1,000 credits a month, no card. Starter is $5 a month for 20,000 credits ([all plans](https://parlay-api.com/pricing)).
 
-**Does your football model count the draw?** [Run a three-price check](#remove-the-margin-from-1x2-odds). The Everton estimate drops from 23.95% to 18.65% when the draw goes back in. Version 1.3.1 reads all three prices. If you previously passed a third price, update the script and recalculate those rows.
+**Does your football model count the draw?** [Run a three-price check](#remove-the-margin-from-1x2-odds). The Everton estimate drops from 23.95% to 18.65% when the draw goes back in. Version 1.3.2 reads all three prices. If you previously passed a third price, update the script and recalculate those rows.
 
-**Already tracking a board?** [Check how many refreshes your remaining credits cover](#how-many-refreshes-are-left). Update your private copy of [Code.gs](Code.gs) to 1.3.1 and reload the sheet to get the new menu.
+**Already tracking a board?** [Check how many refreshes your remaining credits cover](#how-many-refreshes-are-left). Update your private copy of [Code.gs](Code.gs) to 1.3.2 and reload the sheet to get the new menu.
 
 **Start in your own sheet:** [install the kit](#install-about-2-minutes) (about 2 minutes) and type `=PARLAY_NBA_PREVIEW()`. No key needed.
 
@@ -16,7 +18,7 @@ Choose **View price rows** to see individual prices and their reported market ti
 
 **Tracking spreads?** [Compare two point spreads for the same team](#compare-point-spreads-in-google-sheets) on one board.
 
-**Tracking game totals?** [Compare Over 221.5 with Over 222.5 in a cell](#compare-game-totals-in-google-sheets). Try a fictional matchup without a key, then price your NBA refresh schedule. If your old copy reports no line when you search by team, update [Code.gs](Code.gs) to v1.3.1.
+**Tracking game totals?** [Compare Over 221.5 with Over 222.5 in a cell](#compare-game-totals-in-google-sheets). Try a fictional matchup without a key, then price your NBA refresh schedule. If your old copy reports no line when you search by team, update [Code.gs](Code.gs) to v1.3.2.
 
 **Did the price move or did the line change?** [Compare two NBA player points pages](https://jacobiusmakes.github.io/parlayapi-sheets/nba-prop-movement/) and download a CSV of matched prices. Try the fictional example first. Your saved pages stay in your browser.
 

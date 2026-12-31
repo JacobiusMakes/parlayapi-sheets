@@ -40,7 +40,7 @@ var PARLAY_CACHE_MAX_BYTES_ = 90000; // CacheService values cap at 100 KB; skip 
 var PARLAY_KEY_PROP_ = 'PARLAY_API_KEY';
 var PARLAY_GEN_PROP_ = 'PARLAY_CACHE_GEN';
 var PARLAY_SETTINGS_SHEET_ = 'ParlaySettings';
-var PARLAY_VERSION_ = '1.3.1';
+var PARLAY_VERSION_ = '1.3.2';
 
 // Friendly names -> live API sport keys.
 var PARLAY_SPORT_ALIASES_ = {
@@ -446,6 +446,44 @@ function parlayCacheKey_(url, keyed) {
   return 'pav1:' + gen + ':' + (keyed ? 'k' : 'a') + ':' + parlayHash_(url);
 }
 
+// Formula errors are visible to readers of a shared spreadsheet. Classify
+// machine fields locally. Never echo messages, URLs or transport exceptions.
+function parlayRefusal_(status, body, withKey) {
+  var payload = {};
+  try { payload = JSON.parse(body) || {}; } catch (ignore) { /* HTTP status only */ }
+  var detail = payload.detail || payload;
+  var reason = detail.error || payload.error;
+  var result = 'HTTP ' + status;
+  var billing = PARLAY_BASE_ + '/dashboard/billing';
+  if (status === 401) {
+    if (reason === 'INVALID_KEY') result += ' INVALID_KEY: API key not recognized';
+    else if (reason === 'MISSING_KEY') result += ' MISSING_KEY';
+    return result + (withKey ? '. Open the ParlayAPI menu and use "Set API key" to check the stored key.' : '');
+  }
+  if (status === 429) {
+    if (reason === 'RATE_LIMITED') result += ' RATE_LIMITED';
+    return result + ': Too many requests. Please wait for the rate limit to reset before refreshing.';
+  }
+  if (status === 402 || status === 403) {
+    var bill = [detail, payload].some(function (item) {
+      return item.payment_failed === true || item.reason === 'payment_overdue' ||
+        item.error === 'BILLING_PAST_DUE_SUSPENDED' || item.error === 'BILLING_PAST_DUE_SOFT_CAP';
+    });
+    if (bill || status === 402) {
+      return result + '. Account owner: review billing privately at ' + billing;
+    }
+    if (['OUT_OF_USAGE_CREDITS', 'CREDIT_LIMIT_REACHED', 'INSUFFICIENT_CREDITS'].indexOf(reason) >= 0) {
+      return result + ' ' + reason + '. Pause refreshes and check your allowance at ' +
+        PARLAY_BASE_ + '/dashboard or review your plan at ' + billing;
+    }
+    if (reason === 'PLAN_LIMIT' || reason === 'HISTORICAL_LIMIT') {
+      return result + ' ' + reason + '. Check access for this request before retrying.';
+    }
+    return result + '. Check account access at ' + PARLAY_BASE_ + '/dashboard.';
+  }
+  return result;
+}
+
 /**
  * GET a ParlayAPI path and return parsed JSON.
  * Cache small responses for up to PARLAY_CACHE_SECONDS_. Concurrent misses
@@ -473,35 +511,22 @@ function parlayFetchJson_(path, withKey) {
   var options = { muteHttpExceptions: true, headers: {} };
   if (key) options.headers['X-API-Key'] = key;
 
-  var resp;
+  var code, body;
   try {
-    resp = UrlFetchApp.fetch(url, options);
+    var resp = UrlFetchApp.fetch(url, options);
+    code = resp.getResponseCode();
+    body = resp.getContentText();
   } catch (e) {
-    throw new Error('ParlayAPI: network error calling ' + path + ' (' + e.message + '). ' +
-      'If this mentions a urlfetch quota, see TROUBLESHOOTING.md in the project repo.');
+    throw new Error('ParlayAPI: network error. Check connectivity and the Google URL Fetch quota.');
   }
-
-  var code = resp.getResponseCode();
-  var body = resp.getContentText();
-
   if (code < 200 || code >= 300) {
-    var msg = 'HTTP ' + code;
-    var errorCode;
-    try {
-      var payload = JSON.parse(body);
-      var detail = payload.detail || payload;
-      errorCode = detail.error;
-      if (errorCode) msg += ' ' + errorCode;
-      if (detail.message) msg += (errorCode ? ': ' : ' ') + detail.message;
-    } catch (ignore) { /* keep generic message */ }
-    if (code === 401 && withKey) {
-      msg += ' (open the ParlayAPI menu and use "Set API key", or clear the bad key to fall back to demo data)';
-    }
-    if (code === 429) msg += ' (wait for the rate limit to reset before refreshing)';
-    if (code === 402 || (code === 403 && errorCode === 'OUT_OF_USAGE_CREDITS')) {
-      msg += ' (check your allowance at ' + PARLAY_BASE_ + '/dashboard and the plans at ' + PARLAY_BASE_ + '/pricing)';
-    }
-    throw new Error('ParlayAPI: ' + msg);
+    throw new Error('ParlayAPI: ' + parlayRefusal_(code, body, withKey));
+  }
+  var data;
+  try {
+    data = JSON.parse(body);
+  } catch (e) {
+    throw new Error('ParlayAPI: unreadable response. Check the service before refreshing.');
   }
 
   if (cache && body.length <= PARLAY_CACHE_MAX_BYTES_) {
@@ -509,7 +534,7 @@ function parlayFetchJson_(path, withKey) {
       cache.put(cacheKey, body, PARLAY_CACHE_SECONDS_);
     } catch (e) { /* value too large or cache busy; fine */ }
   }
-  return JSON.parse(body);
+  return data;
 }
 
 function parlayArchiveScope_(sport, source) {
@@ -966,6 +991,9 @@ function parlayCheckUsage_(key) {
     var status = response.getResponseCode();
     if (status === 401) return 'HTTP 401. Key rejected. Use Set API key to enter a valid key.';
     if (status === 429) return 'HTTP 429. Wait for the rate limit to reset before checking again.';
+    if (status === 402 || status === 403) {
+      return parlayRefusal_(status, response.getContentText(), true);
+    }
     if (status !== 200) return 'HTTP ' + status + '. ' + unknown;
 
     var usage = JSON.parse(response.getContentText());

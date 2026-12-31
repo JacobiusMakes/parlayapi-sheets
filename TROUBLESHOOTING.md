@@ -80,7 +80,11 @@ That one is Google's daily UrlFetch quota for your Google account, not ParlayAPI
 
 ### Setting the key without using the menu
 
-If the prompt won't open (some embedded or admin-restricted contexts), set it by hand: Extensions > Apps Script > Project Settings (the gear icon) > Script Properties > Add script property. Property name `PARLAY_API_KEY`, value: your key. Same storage the menu uses.
+Use **ParlayAPI > Set API key** when replacing a key. The menu also asks the script to invalidate saved responses. A working formula by itself cannot verify that a new key works.
+
+If the prompt is unavailable, open **Extensions > Apps Script > Project Settings > Script Properties** in a private sheet. Add or edit `PARLAY_API_KEY` and save the new value there. Keep it out of cells and URLs.
+
+When replacing a key by hand, pause refreshes and let any running requests finish. This edit skips the menu’s cache reset. An old board may still appear for up to 60 seconds after it was cached, and cells can keep their old values until recalculated. Wait at least a minute after the last request. Use **ParlayAPI > Test connection and check credits** when available to verify the key privately. Then re-enter a single scoped formula to request a fresh board. That request can use credits. If the connection check fails, resolve the account message first.
 
 ### Who can see my key?
 

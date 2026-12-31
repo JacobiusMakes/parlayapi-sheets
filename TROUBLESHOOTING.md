@@ -28,7 +28,9 @@ Almost always too many custom function calls at once. Two hundred separate `PARL
 
 ### The header says `[DEMO DATA]`
 
-Without an API key, `PARLAY_ODDS` and `PARLAY_BEST_LINE` serve the synthetic sandbox. Use `=PARLAY_NBA_PREVIEW()` for a public NBA sample with up to five events. Numbers are fake by design. `=PARLAY_STATUS()` says the same thing. Get a free key at parlay-api.com (no card) and add it via ParlayAPI > Set API key. The `[DEMO DATA]` tag disappears once live data flows.
+Without a stored key, PARLAY_ODDS and PARLAY_BEST_LINE use fictional prices. The separate PARLAY_NBA_PREVIEW formula reads a public sample of up to five events. PARLAY_STATUS reports the current configuration. It cannot identify the source of a previous result.
+
+Before 1.3.3, changing the key during recalculation could put the wrong demo label on a team search. Update [Code.gs](Code.gs) in your private copy, save and reload. Wait for formulas to finish before changing the key. Use the menu to set or clear it and recalculate after the change. A recalculation with your key can cost credits. A manual edit can leave cached results for up to a minute. Recheck any older rows you kept during a switch.
 
 ### `the demo (sandbox) returned no ... prices` or `demo mode covers nba, nfl, mlb, nhl, epl and tennis only`
 
@@ -110,4 +112,4 @@ For a reproducible formula problem, [open an issue](https://github.com/JacobiusM
 
 ## My 1X2 calculation only shows A and B
 
-Earlier versions of PARLAY_DEVIG accepted a pair. A third argument could be ignored. In your private sheet replace the kit with [Code.gs](Code.gs) v1.3.2, save, reload and re-enter the formula. Leave five rows and five columns free. Use one argument per outcome, such as `=PARLAY_DEVIG(B2,C2,D2)`. Check for an A, B and C row before using the result. Two arguments still calculate a two-sided market.
+Earlier versions of PARLAY_DEVIG accepted a pair. A third argument could be ignored. In your private sheet replace the kit with [Code.gs](Code.gs) v1.3.3, save, reload and re-enter the formula. Leave five rows and five columns free. Use one argument per outcome, such as `=PARLAY_DEVIG(B2,C2,D2)`. Check for an A, B and C row before using the result. Two arguments still calculate a two-sided market.

@@ -40,7 +40,7 @@ var PARLAY_CACHE_MAX_BYTES_ = 90000; // CacheService values cap at 100 KB; skip 
 var PARLAY_KEY_PROP_ = 'PARLAY_API_KEY';
 var PARLAY_GEN_PROP_ = 'PARLAY_CACHE_GEN';
 var PARLAY_SETTINGS_SHEET_ = 'ParlaySettings';
-var PARLAY_VERSION_ = '1.3.0';
+var PARLAY_VERSION_ = '1.3.1';
 
 // Friendly names -> live API sport keys.
 var PARLAY_SPORT_ALIASES_ = {
@@ -690,6 +690,11 @@ function PARLAY_BEST_LINE(team, sport, market, refresh) {
     var rows = parlayBestRows_(res.events, team, marketKey);
     if (rows.length > 0) return header.concat(rows);
   }
+  if (!demo && sportsToScan.length > 1) {
+    throw new Error('ParlayAPI: no matching ' + parlayMarketName_(marketKey) +
+      ' line for "' + team + '". Without a sport the account search checks NFL, NBA, MLB and NHL only. ' +
+      'Try passing the sport as argument two, e.g. "epl" for Premier League. Keep your market in argument three.');
+  }
   if (marketKey === 'totals') {
     if (demo) {
       throw new Error('ParlayAPI: no matching game total in this fictional demo. ' +
@@ -921,6 +926,10 @@ function onOpen() {
 function parlayMenuSetKey() {
   var ui = SpreadsheetApp.getUi();
   var resp = ui.prompt('ParlayAPI key',
+    'Using PARLAY_BEST_LINE? With a key, leaving the sport blank searches NFL, NBA, MLB and NHL only ' +
+    '(up to four fresh requests per lookup). For Premier League or tennis, cancel and specify the sport first. ' +
+    'Example: =PARLAY_BEST_LINE("Arsenal","epl")\n\n' +
+    'Only use a private sheet. Editors can read this key. ' +
     'Paste your API key from parlay-api.com. It is stored in this script\'s ' +
     'Script Properties, never in a cell. Free tier: 1,000 credits a month, no card required.',
     ui.ButtonSet.OK_CANCEL);

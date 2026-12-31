@@ -759,6 +759,50 @@ test('PARLAY_BEST_LINE with explicit sport returns header plus match row', () =>
   assert.strictEqual(grid[1][2], expected.book);
 });
 
+test('key prompt explains scope before activation and Cancel preserves configuration', () => {
+  let message;
+  const ui = {
+    ButtonSet: { OK_CANCEL: 1 }, Button: { OK: 1 },
+    prompt: (title, copy) => {
+      message = copy;
+      return {getSelectedButton: () => 0};
+    }
+  };
+  context.SpreadsheetApp = {getUi: () => ui};
+  try {
+    context.parlayMenuSetKey();
+    assert.match(message, /NFL, NBA, MLB and NHL/);
+    assert.ok(message.includes('=PARLAY_BEST_LINE("Arsenal","epl")'));
+    assert.strictEqual(context.parlayGetKey_(), null);
+    assert.strictEqual(fetchLog.length, 0);
+  } finally {
+    context.SpreadsheetApp = null;
+  }
+});
+
+test('unscoped demo can find Arsenal but keyed scans need the explicit EPL alias', () => {
+  const board = JSON.stringify([{home_team:'Arsenal', away_team:'Everton',
+    commence_time:'2027-02-10T16:00:00Z', bookmakers:[{key:'fixture', title:'Fixture',
+    markets:[{key:'h2h', outcomes:[{name:'Arsenal',price:-110},{name:'Draw',price:220},
+      {name:'Everton',price:300}]}]}]}]);
+  route('/v1/sandbox/sports/soccer_england_premier_league/', 200, board);
+  route('/v1/sandbox/sports/', 200, '[]');
+  assert.strictEqual(context.PARLAY_BEST_LINE('Arsenal')[1][0], 'Arsenal');
+  resetWorld();
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  route('/v1/sports/soccer_epl/', 200, board);
+  route('/v1/sports/', 200, '[]');
+  for (const market of ['moneyline','spreads','totals']) {
+    const before = fetchLog.length;
+    assertThrowsMessage(() => context.PARLAY_BEST_LINE('Arsenal','',market), 'NFL, NBA, MLB and NHL');
+    assert.strictEqual(fetchLog.length - before, 4);
+  }
+  const before = fetchLog.length;
+  assert.strictEqual(context.PARLAY_BEST_LINE('Arsenal','epl')[1][0], 'Arsenal');
+  assert.strictEqual(fetchLog.length - before, 1);
+  assert.match(fetchLog[before].url, /soccer_epl\/odds\?regions=us&markets=h2h/);
+});
+
 test('PARLAY_BEST_LINE without sport scans until it finds the team', () => {
   route('/v1/sandbox/sports/americanfootball_nfl/odds', 200, fixture('sandbox_odds_nfl_spreads.json'));
   route('/v1/sandbox/sports/basketball_nba/odds', 200, fixture('sandbox_odds_nba.json'));

@@ -1070,7 +1070,71 @@ test('oversized responses are not cached (100 KB CacheService limit)', () => {
   assert.strictEqual(scriptCache._store.size, 0);
 });
 
-test('401 responses surface the API message and mention the menu', () => {
+test('billing notices direct the account owner to a private sign-in, even with a secondary credit code', () => {
+  const secret = 'https://invoice.invalid/private-link';
+  for (const [status, data] of [
+    [402, {message: secret}],
+    [403, {detail: {error: 'BILLING_PAST_DUE_SUSPENDED', message: secret}}],
+    [403, {error: 'BILLING_PAST_DUE_SOFT_CAP', invoice_url: secret}],
+    [403, {detail:{error:'OUT_OF_USAGE_CREDITS', payment_failed:true, message:secret}}],
+    [403, {detail:{error:'PLAN_LIMIT'}, payment_failed:true, invoice_url:secret}],
+    [403, {detail:{reason:'payment_overdue', message:secret}}],
+  ]) {
+    for (const call of [() => context.PARLAY_ODDS('nba'),
+                        () => context.PARLAY_BEST_LINE('Owls', 'nba'), connectionDialog]) {
+      resetWorld();
+      scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+      route('/v1/', status, JSON.stringify(data));
+      let message;
+      try { message = call(); } catch (err) { message = err.message; }
+      assert.ok(message.includes('HTTP ' + status));
+      assert.ok(message.includes('https://parlay-api.com/dashboard/billing'));
+      assert.doesNotMatch(message, /private-link|fixture-only|pricing|upgrade|allowance|reset/i);
+      assert.strictEqual(fetchLog.length, 1);
+      assert.strictEqual(scriptCache._store.size, 0);
+    }
+  }
+});
+
+test('a payment warning on a throttled response still tells readers to wait', () => {
+  scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+  route('/v1/', 429, JSON.stringify({payment_failed:true, message:'private-link'}));
+  assert.throws(() => context.PARLAY_ODDS('nba'), e =>
+    e.message.includes('wait for the rate limit') && !/billing|private-link/.test(e.message));
+  assert.strictEqual(fetchLog.length, 1);
+});
+
+test('arbitrary upstream text and transport exceptions stay out of cells', () => {
+  for (const [code, body] of [
+    [403, '{"detail":{"error":"private-link","message":"private-link"}}'],
+    [403, '{"error":"constructor","message":"private-link"}'],
+    [429, '{"message":"private-link"}'],
+    [500, 'private-link'], [200, 'private-link'], [null, null],
+  ]) {
+    resetWorld();
+    scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+    if (code) route('/v1/', code, body);
+    assert.throws(() => context.PARLAY_ODDS('nba'), err =>
+      err.message.includes('ParlayAPI:') &&
+      !/private-link|constructor|fixture-only|mock:|basketball_nba|billing|pricing/.test(err.message));
+    assert.strictEqual(scriptCache._store.size, 0);
+    assert.strictEqual(fetchLog.length, 1);
+  }
+});
+
+test('credit refusal keeps the existing account path and no automatic retry', () => {
+  for (const error of ['OUT_OF_USAGE_CREDITS', 'CREDIT_LIMIT_REACHED', 'INSUFFICIENT_CREDITS']) {
+    resetWorld();
+    scriptProps.setProperty('PARLAY_API_KEY', 'fixture-only');
+    route('/v1/', 403, JSON.stringify({error, message:'private-link'}));
+    assert.throws(() => context.PARLAY_ODDS('nba'), err =>
+      err.message.includes('check your allowance') &&
+      err.message.includes('/dashboard/billing') && !/private-link|pricing/.test(err.message));
+    assert.strictEqual(fetchLog.length, 1);
+  }
+});
+
+test('401 responses identify an invalid key and mention the menu', () => {
   scriptProps.setProperty('PARLAY_API_KEY', 'bad-key');
   route('/v1/sports/basketball_nba/odds', 401,
     '{"detail":{"error":"INVALID_KEY","message":"API key not recognized","status":401}}');

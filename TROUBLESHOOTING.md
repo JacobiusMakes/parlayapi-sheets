@@ -36,7 +36,7 @@ Some fictional boards have only moneylines. To test spreads without a key, [past
 
 ### A spread is missing or the team lookup disagrees with my board
 
-Update your private copy of Code.gs to 1.3.0 and reload the sheet. Earlier versions could keep just the last spread block on the grid while the team lookup searched every block. Compare the same game, signed point and snapshot. A blank cell can also mean the book supplied no valid quote or conflicting prices for the selection. If no book has an unambiguous price, the row is omitted.
+Update your private copy of Code.gs and reload the sheet. Versions before 1.3.0 could keep just the last spread block on the grid while the team lookup searched every block. Compare the same game, signed point and snapshot. A blank cell can also mean the book supplied no valid quote or conflicting prices for the selection. If no book has an unambiguous price, the row is omitted.
 
 ### Odds look stale
 
@@ -46,7 +46,7 @@ Two things stack: the kit caches responses for up to 60 seconds, and Sheets only
 
 A blank means the board had no usable price there. For spreads and totals, check the exact line first. Over 221.5 and Over 222 get separate rows. For moneylines, a missing or invalid price can leave a blank, as can conflicting prices from the same book for the same side in one game.
 
-If the grid and team lookup disagree, [update Code.gs](Code.gs) to 1.3.0 and reload the sheet. Older copies could show the last price on the board and the highest price in the lookup. Two requests can still return different snapshots. [Calculate break-even percentages from one board](https://github.com/JacobiusMakes/parlayapi-sheets#check-a-moneyline-before-it-enters-your-model) to keep the comparison consistent.
+If the grid and team lookup disagree, [update Code.gs](Code.gs) and reload the sheet. Versions before 1.3.0 could show the last price on the board and the highest price in the lookup. Two requests can still return different snapshots. [Calculate break-even percentages from one board](https://github.com/JacobiusMakes/parlayapi-sheets#check-a-moneyline-before-it-enters-your-model) to keep the comparison consistent.
 
 ### `no upcoming ... odds returned for that sport right now`
 
@@ -63,11 +63,16 @@ Off-season, or no games posted yet. MLB, for example, is out of season in Decemb
 
 The stored key is absent, mistyped, or revoked. ParlayAPI > Set API key to re-paste it (watch for stray spaces), or ParlayAPI > Clear API key to intentionally fall back to demo mode. In kit 1.2.2, choose **ParlayAPI > Test connection and check credits**. Earlier copies could reuse a successful connection result from the cache. Replace the kit code in your private script and reload the sheet. Preserve any custom functions you added. A saved key alone does not confirm valid access.
 
-### HTTP 429 or a credit refusal
+<a id="http-429-or-a-credit-refusal"></a>
 
-For HTTP 429, wait before refreshing. For an allowance refusal such as HTTP 403 with `OUT_OF_USAGE_CREDITS`, check the account’s usage and the reset information supplied by the API. A multi-sport `PARLAY_BEST_LINE` search stops at its first failed request. Specify a sport to limit it to one board.
+### Account recovery
 
-[Check your refresh budget in the sheet](https://github.com/JacobiusMakes/parlayapi-sheets#how-many-refreshes-are-left) or [review your existing plan](https://parlay-api.com/dashboard/billing). A failed check leaves the balance unknown. Keep your key out of URLs, screenshots and support messages.
+Update [Code.gs](Code.gs) in your private Apps Script project, preserve your custom changes, save and reload. In 1.3.2, formula errors use local guidance. Earlier versions could display invoice links in error text. Keep previous copies and screenshots private. Updating the script does not remove material that was already shared.
+
+* **Review billing** — The account owner should sign in privately to [billing](https://parlay-api.com/dashboard/billing) and check for an outstanding invoice. A payment response alone cannot tell you what is due. Use your existing account.
+* **Check your allowance** — Pause refreshes. Use **ParlayAPI > Test connection and check credits**. If credits are low, [check your refresh budget](https://github.com/JacobiusMakes/parlayapi-sheets#how-many-refreshes-are-left) and wait for the reset or review your plan. A failed check leaves the balance unknown.
+* **HTTP 429** — Wait before refreshing. Space out requests. A multi-sport `PARLAY_BEST_LINE` search stops at its first failure. Specify a sport to request one board.
+* **Other HTTP 403** — Check which route, plan and date range the request requires before retrying.
 
 ### `Service invoked too many times for one day: urlfetch`
 
@@ -97,8 +102,8 @@ Working as intended: at your inputs the bet has no edge, so Kelly says pass. Ask
 
 ## Still stuck?
 
-Open an issue: https://github.com/JacobiusMakes/parlayapi-sheets/issues. Include the exact formula, the exact error text (hover the `#ERROR!` cell), and whether `=PARLAY_STATUS()` says demo or live. API-side docs live at https://parlay-api.com/docs.
+For a reproducible formula problem, [open an issue](https://github.com/JacobiusMakes/parlayapi-sheets/issues) with the kit version, a fictional example, HTTP status if available and demo or account mode. Keep raw errors, keys, billing links, screenshots and spreadsheet URLs out of public reports. For account help use [private support](https://parlay-api.com/support).
 
 ## My 1X2 calculation only shows A and B
 
-Earlier versions of PARLAY_DEVIG accepted a pair. A third argument could be ignored. In your private sheet replace the kit with [Code.gs](Code.gs) v1.3.0, save, reload and re-enter the formula. Leave five rows and five columns free. Use one argument per outcome, such as `=PARLAY_DEVIG(B2,C2,D2)`. Check for an A, B and C row before using the result. Two arguments still calculate a two-sided market.
+Earlier versions of PARLAY_DEVIG accepted a pair. A third argument could be ignored. In your private sheet replace the kit with [Code.gs](Code.gs) v1.3.2, save, reload and re-enter the formula. Leave five rows and five columns free. Use one argument per outcome, such as `=PARLAY_DEVIG(B2,C2,D2)`. Check for an A, B and C row before using the result. Two arguments still calculate a two-sided market.

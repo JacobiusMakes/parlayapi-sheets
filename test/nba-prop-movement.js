@@ -96,3 +96,37 @@ for (const [start,end] of [[100,-100],[-100,100]]) {
 equal(baseline.pairs.map(p=>p.advanced),[true,true]);
 equal(from([first],[first]).pairs.map(p=>p.advanced),[false,false]);
 console.log('Even-money and timestamp cases passed, '+checks+' total checks');
+
+// A separate market can quote the same number. Never carry a price across keys.
+const alt = {...first,market_key:'player_points_alternate',under_price:null};
+const follow = {...alt,over_price:130,last_update:later.last_update};
+const tagged = (row,time)=>({...row,last_update_type:'collector_observation',last_observed:time});
+const stamp='2026-12-18T17:00:00.123456Z';
+const mixed=from([first,alt],[later,tagged(follow,stamp)]);
+equal(mixed.pairs.map(p=>p.market),['player_points','player_points_alternate','player_points']);
+equal(from([first],[follow]).pairs,[]);
+equal(from([alt],[later]).pairs,[]);
+equal(from([alt],[follow,follow]).pairs,[]);
+equal(from([alt],[{...follow,line:23.5}]).pairs,[]);
+equal(from([alt],[{...follow,over_sid:'new'}]).pairs,[]);
+equal(from([alt],[{...follow,bookmaker:'draftkings'}]).pairs,[]);
+equal(csv(mixed,false).includes('"player_points_alternate"'),true);
+equal(csv(mixed,false).split('\r\n')[0].split(',').length,16);
+const extended=csv(mixed,false,true).split('\r\n');
+equal(extended[0].split(',').slice(16),['earlier_last_observed','later_last_observed']);
+equal(extended[2].endsWith(',,"'+stamp+'"'),true);
+equal(extended[3].endsWith(',,'),true);
+for(const row of [follow,{...follow,last_observed:stamp},tagged(follow,'2026-02-29T12:00:00Z'),
+    tagged(follow,'=1+1'),tagged(follow,'2026-12-17T10:00:00Z'),{...tagged(follow,stamp),last_update_type:'other'}]){
+  const result=from([alt],[row]);
+  equal(result.pairs.length,1);
+  equal(result.pairs[0].observedLater,null);
+  equal(csv(result,false,true).split('\r\n')[1].endsWith(',,'),true);
+}
+const repeat=from([tagged(alt,first.last_update)],[tagged(alt,stamp)]);
+equal(repeat.changed,0);
+equal(repeat.pairs[0].advanced,false);
+equal(repeat.pairs[0].observedLater,stamp);
+equal(repeat.pairs[0].observedFirst,first.last_update);
+equal(require('../nba-prop-movement/match.js').inspectFirst(raw([tagged(alt,stamp)]))[0].observed,stamp);
+console.log('Alternate markets and observation clocks passed, '+checks+' total checks');

@@ -9,8 +9,8 @@
   <meta name="description" content="Check your first saved NBA player points page from DraftKings or FanDuel before requesting another. Match the same player, line and side, then export a CSV for Excel or Google Sheets.">
   <link rel="canonical" href="https://jacobiusmakes.github.io/parlayapi-sheets/nba-prop-movement/">
   <link rel="stylesheet" href="compare.css?v=pair2">
-  <script defer src="match.js?v=pair3"></script>
-  <script defer src="compare.js?v=pair3"></script>
+  <script defer src="match.js?v=pair4"></script>
+  <script defer src="compare.js?v=pair4"></script>
 </head>
 <body>
 <main>
@@ -71,9 +71,11 @@
         </div>
       </section>
       <div id="output" hidden>
-        <div class="row results"><h3 id="label" tabindex="-1"></h3><button id="export">Download CSV</button></div>
+        <div class="row results"><h3 id="label" tabindex="-1"></h3><button id="export">Download CSV</button>
+          <button id="export-observed" hidden>CSV with observation times</button></div>
         <div id="update-check" hidden>
           <p id="updates"></p>
+          <p class="foot">Earlier and Later show the quote updates. A book can still show the same price on a later check. When either file reports a usable observation time, the second CSV adds both observation columns. Blank means unknown. Record when you received each file separately.</p>
           <a href="#next-check">Compare the cost of checking again ↓</a>
         </div>
         <div id="stake-control" hidden>
@@ -119,11 +121,17 @@
     </ol>
     <a href="../nba-props-budget/">Estimate a longer schedule →</a>
   </section>
+  <section id="alternate-lines">
+    <h2>Did the 24.5 move, or did it disappear?</h2>
+    <p>Save the same filters twice. For regular and alternate points in one ungrouped request, set <code>markets=player_points,player_points_alternate</code> and <code>includeSids=true</code>. Keep American odds and use FanDuel or DraftKings. Check your first page before paying for another. Each additional billed page costs 3 credits.</p>
+    <p>We keep the two market keys separate, even at 24.5. A 25.5 quote on the second page cannot replace a missing 24.5. A missing side stays missing. The later file alone cannot establish the closing price.</p>
+    <a href="https://jacobiusmakes.github.io/parlayapi-notebooks/player-props-checklist/#alternate-lines">Try matching a fictional ladder to the close in SQLite →</a>
+  </section>
   <details>
     <summary>What counts as the same price selection?</summary>
-    <p>We compare full-game NBA player points for FanDuel and DraftKings. Game ID, date, teams, book, exact player name, market, period, line and side must match. If either side has a selection ID, the other file must have the same ID. Without one, check for players who share a name.</p>
+    <p>We compare full-game NBA player points for FanDuel and DraftKings. Game ID, date, teams, book, exact player name, market key, period, line and side must match. If either side has a selection ID, the other file must have the same ID. Without one, check for players who share a name.</p>
     <p>We skip ambiguous duplicate lines, suspended or flat-payout rows, unusable prices and inconsistent timestamps. The same timestamp can match if the payout is unchanged. +100 and −100 both pay $100 profit on a winning $100 stake, so switching between them counts as the same price. The CSV preserves both original numbers. Two matching prices say nothing about the interval between them.</p>
-    <p>The CSV contains only comparable sides. The reported update times come from the two rows. Each page may be partial. An unmatched line alone cannot show whether a sportsbook removed it.</p>
+    <p>The CSV contains only comparable sides. The reported update times come from the two rows. Observation columns use last_observed only when last_update_type is collector_observation and the timestamp is valid and at least as recent as last_update. Each page may be partial. An unmatched line alone cannot show whether a sportsbook removed it.</p>
   </details>
   <footer><a href="../">More spreadsheet tools</a><a href="https://github.com/JacobiusMakes/parlayapi-sheets/tree/main/nba-prop-movement">Source code</a></footer>
 </main>

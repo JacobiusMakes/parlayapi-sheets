@@ -32,7 +32,7 @@
     requireThat(Array.isArray(rows) && rows.length <= 2000);
     uniqueKeys(raw);
     for (const r of rows) {
-      requireThat(r && r.sport_key === 'basketball_nba' && r.market_key === 'player_points' &&
+      requireThat(r && r.sport_key === 'basketball_nba' && ['player_points','player_points_alternate'].includes(r.market_key) &&
         ['fanduel','draftkings'].includes(r.bookmaker) && identity.every(k => text(r[k])) &&
         validDate(r.game_date) && 'over_price' in r && 'under_price' in r);
     }
@@ -45,6 +45,13 @@
     const ms = Date.parse(raw.replace(/\.\d+/, ''));
     if (!Number.isFinite(ms)) return null;
     return BigInt(ms)*1000n + BigInt((match[5] || '').padEnd(6,'0'));
+  }
+  // A later read can confirm the same price. Never use it to time a price change.
+  // An older copy timestamp cannot confirm a newer quote.
+  function observation(row, update) {
+    if (row.last_update_type !== 'collector_observation') return null;
+    const seen = clock(row.last_observed);
+    return seen !== null && seen >= update ? row.last_observed : null;
   }
   function prices(rows) {
     const counts = new Map(), quotes = new Map();
@@ -59,7 +66,7 @@
         const price = r[side+'_price'], sid = r[side+'_sid'] ?? null;
         if (!Number.isInteger(price) || Math.abs(price) < 100 || Math.abs(price) > 1e8 ||
             (sid !== null && !text(sid))) continue;
-        quotes.set(key+side, {key,r,side,tick,price,sid});
+        quotes.set(key+side, {key,r,side,tick,price,sid,observed:observation(r,tick)});
       }
     }
     for (const [k,q] of quotes) if (counts.get(q.key) !== 1) quotes.delete(k);
@@ -67,7 +74,8 @@
   }
   // Use the exact same rejection, clock and duplicate rules as the two-page comparison.
   function inspectFirst(raw) {
-    return Array.from(prices(parse(raw)).values(), ({r,side,price}) => ({
+    return Array.from(prices(parse(raw)).values(), ({r,side,price,observed}) => ({
+      market:r.market_key,observed,
       day:r.game_date, event:r.canonical_event_id, away:r.away_team, home:r.home_team,
       book:r.bookmaker, player:r.player, line:r.line, side, price, reported:r.last_update
     }));
@@ -104,6 +112,7 @@
       const r = q.r;
       pairs.push({day:r.game_date, event:r.canonical_event_id, away:r.away_team, home:r.home_team,
         book:r.bookmaker, player:r.player, line:r.line, side:q.side,
+        market:r.market_key,observedFirst:q.observed,observedLater:next.observed,
         earlier:q.price, later:next.price, changed, advanced,
         reportedFirst:r.last_update, reportedLater:next.r.last_update});
     }
@@ -116,12 +125,15 @@
     if (/^[\s\p{C}]*[+=@\-＝＋－＠]/u.test(str)) str = "'"+str;
     return '"'+str.replace(/"/g,'""')+'"';
   }
-  function csv(result,demo) {
+  function csv(result,demo,withObservations=false) {
     requireThat(result.pairs.length > 0);
-    const header = 'source,game_date,event_id,away,home,book,player,market,period,line,side,earlier_american,later_american,price_status,earlier_last_update,later_last_update';
+    const header = 'source,game_date,event_id,away,home,book,player,market,period,line,side,earlier_american,later_american,price_status,earlier_last_update,later_last_update'+
+      (withObservations?',earlier_last_observed,later_last_observed':'');
+    const stamp = value => value ? field(value) : '';
     return [header,...result.pairs.map(p=>[demo?'fictional example':'saved pages',p.day,p.event,p.away,p.home,p.book,
-      p.player,'player_points','FULL',p.line,p.side,p.earlier,p.later,p.changed?'different':'same',
-      p.reportedFirst,p.reportedLater].map(field).join(','))].join('\r\n')+'\r\n';
+      p.player,p.market,'FULL',p.line,p.side,p.earlier,p.later,p.changed?'different':'same',
+      p.reportedFirst,p.reportedLater].map(field).join(',')+
+      (withObservations?','+stamp(p.observedFirst)+','+stamp(p.observedLater):''))].join('\r\n')+'\r\n';
   }
   function example() {
     const row = {sport_key:'basketball_nba',canonical_event_id:'sample',game_date:'2026-12-18',
@@ -141,7 +153,7 @@
     const cents = Math.floor((2*units+price)/(2*price));
     return '$'+(cents/100).toFixed(2);
   }
-  const api = Object.freeze({stakeLabel,compare,example,csv,limit,inspectFirst,calendarFile});
+  const api = Object.freeze({observationExport:true,stakeLabel,compare,example,csv,limit,inspectFirst,calendarFile});
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PropPairs = api;
 })(globalThis);

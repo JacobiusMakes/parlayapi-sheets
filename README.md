@@ -2,9 +2,9 @@
 
 **ParlayAPI account:** Free 1,000 credits a month, no card. Starter is $5 a month for 20,000 credits ([all plans](https://parlay-api.com/pricing)).
 
-**Does your football model count the draw?** [Run a three-price check](#remove-the-margin-from-1x2-odds). The Everton estimate drops from 23.95% to 18.65% when the draw goes back in. Version 1.3.0 reads all three prices. If you previously passed a third price, update the script and recalculate those rows.
+**Does your football model count the draw?** [Run a three-price check](#remove-the-margin-from-1x2-odds). The Everton estimate drops from 23.95% to 18.65% when the draw goes back in. Version 1.3.1 reads all three prices. If you previously passed a third price, update the script and recalculate those rows.
 
-**Already tracking a board?** [Check how many refreshes your remaining credits cover](#how-many-refreshes-are-left). Update your private copy of [Code.gs](Code.gs) to 1.3.0 and reload the sheet to get the new menu.
+**Already tracking a board?** [Check how many refreshes your remaining credits cover](#how-many-refreshes-are-left). Update your private copy of [Code.gs](Code.gs) to 1.3.1 and reload the sheet to get the new menu.
 
 **Start in your own sheet:** [install the kit](#install-about-2-minutes) (about 2 minutes) and type `=PARLAY_NBA_PREVIEW()`. No key needed.
 
@@ -16,7 +16,7 @@ Choose **View price rows** to see individual prices and their reported market ti
 
 **Tracking spreads?** [Compare two point spreads for the same team](#compare-point-spreads-in-google-sheets) on one board.
 
-**Tracking game totals?** [Compare Over 221.5 with Over 222.5 in a cell](#compare-game-totals-in-google-sheets). Try a fictional matchup without a key, then price your NBA refresh schedule. If your old copy reports no line when you search by team, update [Code.gs](Code.gs) to v1.3.0.
+**Tracking game totals?** [Compare Over 221.5 with Over 222.5 in a cell](#compare-game-totals-in-google-sheets). Try a fictional matchup without a key, then price your NBA refresh schedule. If your old copy reports no line when you search by team, update [Code.gs](Code.gs) to v1.3.1.
 
 **Did the price move or did the line change?** [Compare two NBA player points pages](https://jacobiusmakes.github.io/parlayapi-sheets/nba-prop-movement/) and download a CSV of matched prices. Try the fictional example first. Your saved pages stay in your browser.
 
@@ -106,6 +106,8 @@ The calculator functions (`DEVIG`, `KELLY`, `HEDGE`, `FREEBET`) use keyless endp
 Without a key, the odds functions (`PARLAY_ODDS`, `PARLAY_BEST_LINE`) return **synthetic sandbox data** so you can build and test your sheet. Demo output is clearly labeled `[DEMO DATA]` in the header, and the demo covers a small set of sports (nba, nfl, mlb, nhl, epl, tennis) with fictional prices. Some demo responses include only moneylines. It invents games for those sports all year, so a demo board does not show which sports are in season. Do not bet off demo numbers; they are fake by design.
 
 ## Go live (free key, no card)
+
+**Premier League in Sheets** · Use `=PARLAY_BEST_LINE("Arsenal","epl")` before adding a key. The fictional demo can find Arsenal without a sport. With a key, a blank sport only checks NFL, NBA, MLB and NHL, costing up to four fresh requests without ever reaching the Premier League. [See the single-league budget](https://jacobiusmakes.github.io/parlayapi-sheets/#premier-league).
 
 1. [Create your ParlayAPI account](https://parlay-api.com/signup?utm_source=github&utm_medium=sheets_setup&utm_campaign=sheets_nba_preview&utm_content=install_guide) to choose your own sport and market. Check [pricing](https://parlay-api.com/pricing) for current allowances and plan coverage.
 2. In your sheet, open the **ParlayAPI** menu (appears in the menu bar after install; reload the sheet if you don't see it) and click **Set API key...**.

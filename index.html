@@ -50,9 +50,15 @@
  <h2 id="convert-a-moneyline">What does Atlanta at −122 pay?</h2>
  <p>On December 4, BetRivers moved Atlanta from −122 to −110 in two saved observations. A winning $100 bet would earn $81.97 at the first price and $90.91 at the second. The returned stake is separate.</p>
  <p><a href="https://docs.google.com/spreadsheets/d/1SsyR_17CCVkrwuzmt_BD57pOOvFDIFJ0SVhQXyh-_pg/edit">Open the moneyline worksheet in Google Sheets</a> and choose <strong>File → Make a copy</strong>, or <a href="https://docs.google.com/spreadsheets/d/1SsyR_17CCVkrwuzmt_BD57pOOvFDIFJ0SVhQXyh-_pg/export?format=xlsx">download it for Excel</a>. Paste a price in column A, rows 7–18, to see decimal odds, break-even percentage and net profit. The formulas work without an API key or Apps Script.</p>
+<h2 id="premier-league">Why did Arsenal disappear when I added a key?</h2>
+<p>The demo can find Arsenal in a fictional match. With a key, a team lookup without a sport searches only NFL, NBA, MLB and NHL. That can cost four credits without checking a single Premier League game.</p>
+<p>In your private sheet with the kit installed, set the league before adding a key.</p>
+<pre><code>=PARLAY_BEST_LINE("Arsenal","epl")</code></pre>
+<p>That checks one Premier League moneyline board in the US region. Each fresh request costs one credit. A match and a quoted price still need to be available.</p>
+<p>For 20 evenings of four hours each, five-minute checks take <a href="https://parlay-api.com/signup?utm_source=github_pages&amp;utm_medium=sheets_guide&amp;utm_campaign=sheets_epl_scope&amp;utm_content=free">960 credits on Free</a>. Every minute takes <a href="https://parlay-api.com/signup?tier=starter&amp;billing_interval=month&amp;utm_source=github_pages&amp;utm_medium=sheets_guide&amp;utm_campaign=sheets_epl_scope&amp;utm_content=starter">4,800 credits on Starter ($5/month)</a>. This assumes a fresh request each time. The formula doesn’t schedule checks. Already signed in? <a href="https://parlay-api.com/pricing">Compare plans</a>.</p>
 <h2 id="three-prices">Why does Everton drop from 23.95% to 18.65%?</h2>
 <p>FanDuel had Everton at +410, the draw at +330 and Manchester City at −165 on December 28, 2026 at 03:13 UTC. Using only the teams gives Everton 23.95% conditional on a winner. Keep the draw and the estimate falls to <strong>18.65%</strong>.</p>
-<p>In a private Google Sheet, save <a href="https://github.com/JacobiusMakes/parlayapi-sheets/blob/main/Code.gs">Code.gs v1.3.0</a> under Extensions → Apps Script. Older versions could ignore the third argument. Leave a 5 × 5 space and enter</p>
+<p>In a private Google Sheet, save <a href="https://github.com/JacobiusMakes/parlayapi-sheets/blob/main/Code.gs">Code.gs v1.3.1</a> under Extensions → Apps Script. Versions before 1.3.0 could ignore the third argument. Leave a 5 × 5 space and enter</p>
 <pre><code>=PARLAY_DEVIG(410,330,-165)</code></pre>
 <p>Read Fair Prob in order (home, draw, away). The formula divides each implied probability by the sum of all three. It runs locally without a key. Skip games with a missing price.</p>
 <p>For another match try <code>=PARLAY_ODDS("epl","moneyline")</code> on a separate tab. Without a key the data is fictional. With your own key, check one book for all three outcomes on the US board.</p>

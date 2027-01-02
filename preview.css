@@ -53,10 +53,17 @@ footer { margin-top: 2rem; border-top: 1px solid #8a9c93; }
 #exports {margin-top:12px}
 #feedback:empty {display:none}
 #feedback {font-weight:650;color:#174b3d}
-#schedule {background:#e8f2e8;border-left:4px solid #155846;padding:1.1rem;margin-top:1rem}
-#schedule h2 {margin-top:0}
-#schedule p:last-child {margin-bottom:0;font-size:.94rem}
-#schedule a {font-weight:650}
+#nba-budget {margin:1.75rem 0;padding:clamp(1rem,3vw,1.7rem);background:#e8f2e8;border-radius:12px;scroll-margin-top:1rem}
+#nba-budget h2 {margin-top:0}
+#nba-budget .assumptions {font-size:.93rem;color:#37504a}
+#nba-budget a {font-weight:650}
+.schedules {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13.5rem),1fr));gap:.7rem}
+.schedules a {display:flex;flex-direction:column;padding:.9rem 1rem;background:#fff;border:1px solid #aac8b6;border-radius:8px;text-decoration:none}
+.schedules a:hover,.schedules a:focus-visible {border-color:#065746;background:#f7fffa}
+.schedules span:first-child {font-size:.91rem;color:#39554c}
+.schedules span:last-child {text-decoration:underline;text-underline-offset:.18em}
+.schedules strong {color:#172f2a;font-size:1.55rem;font-variant-numeric:tabular-nums;letter-spacing:-.03em;margin:.2rem 0}
+.languages {display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;margin-top:.8rem;font-size:.91rem}
 #notes summary {color:#125948;cursor:pointer;text-decoration:underline}
 .sheet.grid th,.sheet.grid td {font-variant-numeric:tabular-nums;text-align:right}
 .sheet.grid :is(th,td):first-child {text-align:left;background:#e9f3ec;font-weight:700}

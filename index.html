@@ -5,14 +5,19 @@
  <title>NBA odds for Google Sheets and Excel by sportsbook · ParlayAPI</title>
  <meta name="description" content="Compare NBA moneylines with one column per sportsbook. Copy the grid to Google Sheets or Excel, or download prices and market timestamps as CSV. No key required.">
  <link rel="canonical" href="https://jacobiusmakes.github.io/parlayapi-sheets/">
- <link rel="stylesheet" href="preview.css?v=grid1">
+ <link rel="stylesheet" href="preview.css?v=budget2">
  <script defer src="reader-kit.js"></script><script defer src="price-grid.js?v=grid1"></script><script defer src="preview.js?v=grid1"></script>
 </head>
 <body><main>
  <header><a href="https://github.com/JacobiusMakes/parlayapi-sheets">ParlayAPI for Sheets</a><span>Basketball / NBA</span></header>
+ <nav class="languages" aria-label="Four-hour NBA examples">
+  <a lang="fr" href="https://parlay-api.com/tools/odds-api-fr?utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=sheets_nba_fr">Français · 4 h/jour</a>
+  <a lang="es" href="https://parlay-api.com/tools/odds-api-es?utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=sheets_nba_es">Español · 4 h al día</a>
+  <a lang="pt-BR" href="https://parlay-api.com/tools/odds-api-pt-br?utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=sheets_nba_br">Português · 4 h por dia</a>
+ </nav>
  <h1>Compare NBA odds in your spreadsheet.</h1>
  <p class="intro">Get one column per sportsbook. Copy the moneylines into Google Sheets or Excel, or switch to individual prices to see the reported market times. One request covers up to five games. The grid shows games scheduled to start after you fetch. No API key required.</p>
- <p><a href="https://parlay-api.com/v1/try/basketball_nba/odds">View the source JSON</a></p>
+ <p><a href="https://parlay-api.com/v1/try/basketball_nba/odds">View the source JSON</a> · <a href="#nba-budget">Estimate monthly usage</a></p>
  <div class="controls" id="controls" hidden><button id="load" type="button">Fetch NBA preview</button><button id="practice" type="button" hidden>Try two fictional books</button></div>
  <div class="controls" id="exports" hidden><button id="switch" type="button" hidden>View price rows</button><button id="copy" type="button" hidden>Copy grid</button><button id="download" type="button" disabled>Download CSV</button></div>
  <p role="status" id="status" aria-live="polite">The table shows two fictional rows. Fetch a preview to use current response data.</p>
@@ -26,11 +31,19 @@
  <details><summary>Which prices qualify?</summary>
  <p>For a public sample, the grid checks the scheduled start against your device clock when you fetch. Each pair needs a reported UTC market time at or before that check. The grid accepts whole American prices from −5000 to −100 and +100 to +5000. It skips duplicate books or markets, repeated teams and explicit restrictions such as suspended quotes. Look at the price rows to check timestamps. A scheduled start cannot confirm game state. Quotes can have different ages. Use the price rows to inspect older games, including those that may already be over.</p></details>
  </section>
- <section id="schedule" hidden>
- <h2>How many refreshes fit your sheet?</h2>
- <p>For a private NBA tracker, count one US moneyline request per refresh, even with many books. Over 12 hours on each of 20 days, checking every 15 minutes uses 960 credits. Checking every 5 minutes uses 2,880. This assumes one league, no extra requests and a full monthly allowance.</p>
- <a id="free-project" href="https://parlay-api.com/signup?next=%2Fplayground%3Fsport%3Dbasketball_nba%26markets%3Dh2h%26interval%3D15%26hours%3D12%26days%3D20%26live%3D0%23project&amp;utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=sheets_nba_preview&amp;utm_content=grid_nba_project">Try the 15-minute setup for free</a> · <a id="monthly" href="https://parlay-api.com/signup?tier=starter&amp;billing_interval=month&amp;utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=sheets_nba_preview&amp;utm_content=grid_monthly_starter">Choose Starter monthly for 5-minute checks</a>
- <p>Check <a href="https://parlay-api.com/pricing">current plan limits and prices</a>. You manage refreshes. Neither link schedules requests. Faster checks can return the same price.</p>
+ <section id="nba-budget" aria-labelledby="budget-heading">
+  <h2 id="budget-heading">What does one more NBA day cost?</h2>
+  <p>One request covers the US moneyline board for the league. Check every 15 minutes for 12 hours and you use 48 credits a day. After 20 days, Free has 40 of its 1,000 monthly credits left. On day 21 you can cover 10 hours, or use Starter for all 12.</p>
+  <div class="schedules">
+    <a href="https://parlay-api.com/playground?sport=basketball_nba&amp;markets=h2h&amp;interval=15&amp;hours=12&amp;days=20&amp;live=0&amp;utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=sheets_nba_day20#plan"><span>Every 15 min · 20 days</span><strong>960 credits</strong><span>Free · Edit schedule ↗</span></a>
+    <a href="https://parlay-api.com/playground?sport=basketball_nba&amp;markets=h2h&amp;interval=15&amp;hours=12&amp;days=21&amp;live=0&amp;utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=sheets_nba_day21#plan"><span>Every 15 min · 21 days</span><strong>1,008 credits</strong><span>Starter · Edit schedule ↗</span></a>
+    <a href="https://parlay-api.com/playground?sport=basketball_nba&amp;markets=h2h&amp;interval=5&amp;hours=12&amp;days=20&amp;live=0&amp;utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=sheets_nba_5min#plan"><span>Every 5 min · 20 days</span><strong>2,880 credits</strong><span>Starter · Edit schedule ↗</span></a>
+  </div>
+  <p class="assumptions">These estimates use one pregame market, one region and a full monthly allowance. Each check counts once. Allow extra for retries and other usage. Edit a schedule in the request builder with JavaScript enabled. The builder does not schedule refreshes. Confirm coverage for your games before choosing a plan.</p>
+  <div id="schedule" hidden>
+ <a id="free-project" href="https://parlay-api.com/signup?next=%2Fplayground%3Fsport%3Dbasketball_nba%26markets%3Dh2h%26interval%3D15%26hours%3D12%26days%3D20%26live%3D0%23project&amp;utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=sheets_nba_preview&amp;utm_content=grid_nba_project">Start the 20-day, 15-minute project on Free</a> · <a id="monthly" href="https://parlay-api.com/signup?tier=starter&amp;billing_interval=month&amp;utm_source=github_pages&amp;utm_medium=spreadsheet_tool&amp;utm_campaign=sheets_nba_preview&amp;utm_content=grid_monthly_starter">Choose Starter monthly</a>
+  </div>
+  <p><a href="https://parlay-api.com/pricing">Check current prices</a> · <a href="https://parlay-api.com/upgrade">Review my existing plan</a></p>
  </section>
  <p>Building a model in Sheets? <a href="https://github.com/JacobiusMakes/parlayapi-sheets#check-a-moneyline-before-it-enters-your-model">Check a moneyline against a 42% prediction</a> and calculate break-even percentages for every team from one board.</p>
  <h2>Did a player prop change price?</h2>
